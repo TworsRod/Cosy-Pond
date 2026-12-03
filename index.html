@@ -39,7 +39,7 @@ button:disabled{opacity:.45;cursor:default}
 #cast{height:62px;font-size:24px;font-weight:600;touch-action:none}
 #cast.bite{background:var(--acc);color:#fff;animation:pulse .25s infinite alternate}
 @keyframes pulse{to{transform:scale(1.03)}}
-.pad{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pad[hidden]{display:none}.pad button{height:62px;font-size:22px;font-weight:600;touch-action:none}
+
 .pb input{width:100%;padding:8px;margin:6px 0;font:inherit;border:3px solid var(--ink);background:#fff;color:var(--ink)}
 .pb ul{margin:8px 0 12px;padding-left:20px}
 .toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:var(--paper);border:3px solid var(--ink);padding:6px 12px;font-size:17px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -81,7 +81,7 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 </head>
 <body>
 <div id="g">
-  <canvas id="c" aria-label="Pond scene. Tap to cast. Tap when the bobber dips, then use Up and Down to keep the bar on the fish."></canvas>
+  <canvas id="c" aria-label="Pond scene. Tap to cast. Tap when the bobber dips, then hold to raise the bar and let go to lower it, keeping the bar on the fish."></canvas>
   <div class="hud">
     <div class="top"><span class="chip" id="coins"><span class="coin"></span>0</span><span class="chip" id="clock">6:00 am</span></div>
     <span class="chip sub" id="where">Willow Pond · Bread</span>
@@ -91,7 +91,6 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
   <div class="toast" id="toast" role="status"></div>
   <div class="bot">
     <button id="cast">Cast</button>
-    <div class="pad" id="pad" hidden><button id="up">Up ▲</button><button id="dn">Down ▼</button></div>
     <div class="nav"><button data-open="merchant">Merchant</button><button data-open="log">Fish log</button><button data-open="travel">Travel</button></div>
   </div>
   <div class="modal" id="m"><div class="panel" id="mp"></div></div>
@@ -212,7 +211,9 @@ function fightStep(F,dt,h){ // h = direction the player is pressing
     F.tgt=F.dash?(F.fish>.5?.08:.92)+(Math.random()-.5)*.08:Math.min(.95,Math.max(.05,F.fish+(Math.random()*2-1)*(.2+.22*F.d)));
   }
   const dx=F.tgt-F.fish;F.fish+=Math.sign(dx)*Math.min(Math.abs(dx),F.vmax*(F.dash?1.8:1)*dt);
-  F.bar=Math.min(1-F.size,Math.max(0,F.bar+h*1.1*dt)); // h: -1 down, 0 still, 1 up
+  // Stardew-style bar: holding lifts it, letting go lets gravity pull it down, with a small bounce off the floor
+  F.bv=Math.max(-1.1,Math.min(1.1,F.bv+(h?2.6:-2.2)*dt));F.bar+=F.bv*dt;
+  if(F.bar<0){F.bar=0;F.bv=Math.abs(F.bv)*.3}else if(F.bar>1-F.size){F.bar=1-F.size;F.bv=0}
   F.inn=F.fish>=F.bar-.015&&F.fish<=F.bar+F.size+.015;
   F.grace=Math.max(0,F.grace-dt);
   F.prog=Math.min(1,F.prog+(F.inn?.22:F.grace?0:-(.12+.06*F.d))*dt);
@@ -384,7 +385,7 @@ function build(){
 }
 const rip=[];
 function ripple(x,y,big){rip.push({x,y,r:big?2:0,a:1})}
-let st='idle',stT=0,wait=0,nib=0,pend=null,fight=null,hold=false,dir=0;
+let st='idle',stT=0,wait=0,nib=0,pend=null,fight=null,hold=false;
 function drawFight(){
   const F=fight;if(!F)return;
   const x0=10,y0=hz+14,len=Math.round((dk-hz)*.5),yb=y0+len;
@@ -466,7 +467,7 @@ function frame(ms){
 // ---------- play ----------
 const $=id=>document.getElementById(id),castBtn=$('cast'),M=$('m'),MP=$('mp');
 const fmt=n=>Math.round(n).toLocaleString('en-SG');
-function setSt(s){st=s;stT=performance.now();castBtn.textContent={idle:'Cast',cast:'Reel in',wait:'Reel in',bite:'Strike!',fight:'',reel:'…'}[s];castBtn.classList.toggle('bite',s==='bite');castBtn.hidden=s==='fight';$('pad').hidden=s!=='fight';if(s!=='fight')release()}
+function setSt(s){st=s;stT=performance.now();castBtn.textContent={idle:'Cast',cast:'Reel in',wait:'Reel in',bite:'Strike!',fight:'Hold to reel',reel:'…'}[s];castBtn.classList.toggle('bite',s==='bite');if(s!=='fight')release()}
 let tT;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),1400)}
 function hud(){
   $('coins').innerHTML='<span class="coin"></span>'+fmt(S.coins);
@@ -484,7 +485,7 @@ function tick(now,dt){
   else if(st==='wait'){if(el>wait){setSt('bite');ripple(Math.round(W*.4),Math.round(H*.5),1);sfx(SFX.bite)}else if(performance.now()>nib){ripple(Math.round(W*.4),Math.round(H*.5));nib=performance.now()+1200+Math.random()*2000}}
   else if(st==='bite'&&el>1100){setSt('idle');toast('It got away…')}
   else if(st==='fight'){
-    fightStep(fight,dt,dir);
+    fightStep(fight,dt,hold?1:0);
     if(fight.prog>=1){pend={c:fight.c,...add(fight.c)};save();hud();setSt('reel');sfx(SFX.catch)}
     else if(fight.prog<=0){setSt('idle');toast('It broke free…');sfx(SFX.fail)}
   }
@@ -501,10 +502,9 @@ function press(){
   }else if(st==='cast'||st==='wait'){setSt('idle');toast('Too soon!')}
   else if(st==='bite'){fight=fightNew(roll(S.pond,S.rod,S.bait,isNight(Date.now())),S.rod);setSt('fight')}
 }
-function release(){hold=false;dir=0;document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
+function release(){hold=false;document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
 const down=e=>{e.preventDefault();audioInit();press()};
 castBtn.addEventListener('pointerdown',down);
-[['up',1],['dn',-1]].forEach(([id,v])=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();dir=v;$(id).classList.add('held')}));
 cv.addEventListener('pointerdown',e=>{
   if(st==='idle'&&!M.classList.contains('on')&&e.offsetX/sc<66&&e.offsetY/sc>dk-44){e.preventDefault();audioInit();merchant();return}
   down(e);
@@ -513,12 +513,12 @@ addEventListener('pointerup',release);addEventListener('pointercancel',release);
 G.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){close();return}
-  if(st==='fight'&&!M.classList.contains('on')&&(e.key==='ArrowUp'||e.key==='ArrowDown')){e.preventDefault();dir=e.key==='ArrowUp'?1:-1;return}
+  if(st==='fight'&&!M.classList.contains('on')&&e.key==='ArrowUp'){e.preventDefault();hold=true;return}
   const ab=document.activeElement;
   if(M.classList.contains('on')||(ab&&ab.tagName==='BUTTON'&&ab!==castBtn))return;
   if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();audioInit();press()}
 });
-addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){dir=0;return}if((e.code==='Space'||e.code==='Enter')&&!M.classList.contains('on')){e.preventDefault();release()}});
+addEventListener('keyup',e=>{if(e.key==='ArrowUp'){hold=false;return}if((e.code==='Space'||e.code==='Enter')&&!M.classList.contains('on')){e.preventDefault();release()}});
 $('snd').addEventListener('click',()=>{
   S.music=!S.music;save();hud();
   if(S.music)audioInit();else if(AC)AC.suspend();
@@ -589,8 +589,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=2;
-const CHANGES=[{v:2,items:['Save your game to Drive: Merchant > Backup, pick a name and code. It then auto-saves.','Export and Import a save file from the same Backup tab.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=3;
+const CHANGES=[{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Save your game to Drive: Merchant > Backup, pick a name and code. It then auto-saves.','Export and Import a save file from the same Backup tab.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
@@ -651,7 +651,7 @@ window.selfTest=()=>{
   const bot=(tier,rod)=>{let win=0;const fs=FISH.filter(f=>f.r===tier);
     for(let n=0;n<300;n++){const F=fightNew({f:fs[n%fs.length]},rod),buf=[];let t=0,hl=0,nx=0;
       while(t<90&&F.prog>0&&F.prog<1){buf.push(F.fish);const ob=buf.length>12?buf[buf.length-13]:F.fish;
-        if(t>=nx){const er=ob-(F.bar+F.size/2)+(Math.random()-.5)*.1;hl=er>.04?1:er<-.04?-1:0;nx=t+.07}
+        if(t>=nx){const er=ob-(F.bar+F.size/2)+(Math.random()-.5)*.1;hl=er>.0?1:0;nx=t+.07}
         fightStep(F,1/60,hl);t+=1/60}
       if(F.prog>=1)win++}
     return Math.round(win/3)};
