@@ -40,6 +40,7 @@ button:disabled{opacity:.45;cursor:default}
 #cast.bite{background:var(--acc);color:#fff;animation:pulse .25s infinite alternate}
 @keyframes pulse{to{transform:scale(1.03)}}
 .pad{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pad[hidden]{display:none}.pad button{height:62px;font-size:22px;font-weight:600;touch-action:none}
+.pb input{width:100%;padding:8px;margin:6px 0;font:inherit;border:3px solid var(--ink);background:#fff;color:var(--ink)}
 .toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:var(--paper);border:3px solid var(--ink);padding:6px 12px;font-size:17px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 .modal{position:absolute;inset:0;background:rgba(8,12,20,.55);display:none;align-items:flex-end;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px)}
@@ -162,6 +163,7 @@ if(!S.log||typeof S.log!=='object')S.log={};
 S.basket=(Array.isArray(S.basket)?S.basket:[]).filter(b=>b&&Number.isInteger(b.i)&&b.i>=0&&b.i<FISH.length&&Number.isFinite(b.kg)&&Number.isFinite(b.v)).slice(0,500);
 S.music=S.music!==false;
 if(!Number.isFinite(S.seen))S.seen=Date.now();
+const SYNC_URL=''; // paste the Apps Script web app address here (see drive-script/README.md)
 let noSave=0; // set while importing a save so the old game can't overwrite it on reload
 const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
@@ -548,7 +550,8 @@ function merchant(){
     return `<div class="row"><img class="sp" src="${rodImg(i)}" alt=""><div><b>${r.n}</b><small>${i?`Rare +${pct(r.rare)}% · Size ×${r.size} · Bites ${pct(1-r.bite)}% faster · Reel bar +${pct(r.bar/RODS[0].bar-1)}%`:'Where everyone starts'}</small></div>${btn}</div>`}).join('');
   if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<x.p?'disabled':''}>10 for <span class="coin"></span>${x.p}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
   if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(4*RODS[S.rod].bite*10)/10} min with your rod.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
-  if(tab==='save')b=`<small>Your game lives only on this phone. Export makes a save file: in the share sheet pick Save to Files, then Google Drive. Import loads one back (this replaces the current game).</small><button class="wide" data-a="exp">Export save</button><button class="wide" data-a="imp">Import save</button>`;
+  if(tab==='save')b=`<small>Your game lives only on this phone. Export makes a save file: in the share sheet pick Save to Files, then Google Drive. Import loads one back (this replaces the current game).</small><button class="wide" data-a="exp">Export save</button><button class="wide" data-a="imp">Import save</button>`
+    +(SYNC_URL?`<h3>Save to Rod's Drive</h3><small>Pick a name and a secret code (4+ characters). Same name and code on another phone gets your game back.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><button class="wide" data-a="up">Save to Drive</button><button class="wide" data-a="down">Load from Drive</button><small id="syn">${PID.auto?'Auto-saves every few minutes.':''}</small>`:'');
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
 }
 function log(){
@@ -561,6 +564,21 @@ function travel(){
   open('Travel',PONDS.map((P,i)=>{const n=FISH.filter(f=>f.pond===i&&S.log[f.i]).length,tot=FISH.filter(f=>f.pond===i).length;
     return `<div class="row"><div></div><div><b>${P.n}</b><small>${n}/${tot} fish found</small></div>${i===S.pond?'<button disabled>You’re here</button>':S.ponds[i]?`<button data-a="go" data-v="${i}">Go</button>`:`<button data-a="pond" data-v="${i}" ${S.coins<P.p?'disabled':''}>Unlock <span class="coin"></span>${fmt(P.p)}</button>`}</div>`}).join(''));
 }
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let PID={n:'',c:'',auto:0};try{Object.assign(PID,JSON.parse(localStorage.cosyPondId||'{}'))}catch(e){}
+const setSyn=t=>{const e=$('syn');if(e)e.textContent=t};
+function sync(action,quiet){ // quiet = background auto-save, no messages
+  if(!SYNC_URL||!PID.n)return;
+  S.seen=Date.now();
+  fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,name:PID.n,code:PID.c,save:action==='put'?S:undefined})})
+   .then(r=>r.json()).then(r=>{
+     if(!r.ok){if(!quiet)setSyn(r.error);return}
+     if(action==='put'){PID.auto=1;localStorage.cosyPondId=JSON.stringify(PID);if(!quiet)setSyn('Saved to Drive ✓')}
+     else{PID.auto=1;localStorage.cosyPondId=JSON.stringify(PID);noSave=1;localStorage.setItem(KEY,JSON.stringify(r.save));location.reload()}})
+   .catch(()=>{if(!quiet)setSyn('Could not reach Drive. Are you online?')});
+}
+function syncNow(action){PID.n=$('pn').value.trim();PID.c=$('pc').value;setSyn('Working…');sync(action)}
+setInterval(()=>{if(PID.auto&&!document.hidden)sync('put',1)},300000);
 const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 const ACT={
@@ -577,6 +595,7 @@ const ACT={
     if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});
     else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('Save file downloaded')}},
   imp:()=>$('impf').click(),
+  up:()=>syncNow('put'),down:()=>syncNow('get'),
   go:v=>{if(st!=='idle')setSt('idle');S.pond=v;build();close();toast(`Welcome to ${PONDS[v].n}`)},
 };
 M.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===M)close();return}const v=b.dataset.v;ACT[b.dataset.a](v&&/^\d+$/.test(v)?+v:v);save();hud()});
