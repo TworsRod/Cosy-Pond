@@ -551,7 +551,7 @@ function merchant(){
   if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<x.p?'disabled':''}>10 for <span class="coin"></span>${x.p}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
   if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(4*RODS[S.rod].bite*10)/10} min with your rod.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
   if(tab==='save')b=`<small>Your game lives only on this phone. Export makes a save file: in the share sheet pick Save to Files, then Google Drive. Import loads one back (this replaces the current game).</small><button class="wide" data-a="exp">Export save</button><button class="wide" data-a="imp">Import save</button>`
-    +(SYNC_URL?`<h3>Save to Rod's Drive</h3><small>Pick a name and a secret code (4+ characters). Same name and code on another phone gets your game back.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><button class="wide" data-a="up">Save to Drive</button><button class="wide" data-a="down">Load from Drive</button><small id="syn">${PID.auto?'Auto-saves every few minutes.':''}</small>`:'');
+    +(SYNC_URL?`<h3>Save to Rod's Drive</h3><small>Pick a name and a secret code (4+ characters). Same name and code on another phone gets your game back.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><button class="wide" data-a="up">Save to Drive</button><button class="wide" data-a="down">Load from Drive</button><small id="syn">${PID.auto?'Auto-saves to Drive within about 30 seconds of any change.':''}</small>`:'');
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
 }
 function log(){
@@ -569,16 +569,21 @@ let PID={n:'',c:'',auto:0};try{Object.assign(PID,JSON.parse(localStorage.cosyPon
 const setSyn=t=>{const e=$('syn');if(e)e.textContent=t};
 function sync(action,quiet){ // quiet = background auto-save, no messages
   if(!SYNC_URL||!PID.n)return;
-  S.seen=Date.now();
+  S.seen=Date.now();const sent=snap();
   fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,name:PID.n,code:PID.c,save:action==='put'?S:undefined})})
    .then(r=>r.json()).then(r=>{
      if(!r.ok){if(!quiet)setSyn(r.error);return}
-     if(action==='put'){PID.auto=1;localStorage.cosyPondId=JSON.stringify(PID);if(!quiet)setSyn('Saved to Drive ✓')}
+     if(action==='put'){lastSent=sent;PID.auto=1;localStorage.cosyPondId=JSON.stringify(PID);if(!quiet)setSyn('Saved to Drive ✓')}
      else{PID.auto=1;localStorage.cosyPondId=JSON.stringify(PID);noSave=1;localStorage.setItem(KEY,JSON.stringify(r.save));location.reload()}})
    .catch(()=>{if(!quiet)setSyn('Could not reach Drive. Are you online?')});
 }
 function syncNow(action){PID.n=$('pn').value.trim();PID.c=$('pc').value;setSyn('Working…');sync(action)}
-setInterval(()=>{if(PID.auto&&!document.hidden)sync('put',1)},300000);
+let lastSent='';
+const snap=()=>JSON.stringify(Object.assign({},S,{seen:0}));
+// auto-save to Drive every 30s, only when something changed, and when the app is put away
+function autoSave(){if(PID.auto&&snap()!==lastSent)sync('put',1)}
+setInterval(autoSave,30000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave()});
 const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 const ACT={

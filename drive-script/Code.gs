@@ -1,15 +1,12 @@
 // Cosy Pond save keeper. Paste into script.google.com, then Deploy > New deployment > Web app
-// (Execute as: Me, Who has access: Anyone). Saves go in a Drive folder called "Cosy Pond Saves".
-const FOLDER_NAME = 'Cosy Pond Saves';
+// (Execute as: Me, Who has access: Anyone). Saves go in the Drive folder with the ID below.
+const FOLDER_ID = '18hqMsu_7fegxGyUCbu-ipKJ-9QdnVKNk'; // Rodrigue's Cosy Pond folder in Drive
 const MAX_BYTES = 100000;
 const SALT = 'cosy-pond-v1';
 
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function hash(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + s)); }
-function folder() {
-  const f = DriveApp.getFoldersByName(FOLDER_NAME);
-  return f.hasNext() ? f.next() : DriveApp.createFolder(FOLDER_NAME);
-}
+function folder() { return DriveApp.getFolderById(FOLDER_ID); }
 
 function doPost(e) {
   try {
