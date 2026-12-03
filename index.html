@@ -163,7 +163,7 @@ if(!S.log||typeof S.log!=='object')S.log={};
 S.basket=(Array.isArray(S.basket)?S.basket:[]).filter(b=>b&&Number.isInteger(b.i)&&b.i>=0&&b.i<FISH.length&&Number.isFinite(b.kg)&&Number.isFinite(b.v)).slice(0,500);
 S.music=S.music!==false;
 if(!Number.isFinite(S.seen))S.seen=Date.now();
-const SYNC_URL=''; // paste the Apps Script web app address here (see drive-script/README.md)
+const SYNC_URL='https://script.google.com/macros/s/AKfycbztEGAMSjMOapCK1kenvBDlEfQCLib64usGjvE7KfASJLYJds12_dXk_PGOytRXTtzO/exec'; // paste the Apps Script web app address here (see drive-script/README.md)
 let noSave=0; // set while importing a save so the old game can't overwrite it on reload
 const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
