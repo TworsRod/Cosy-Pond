@@ -41,6 +41,7 @@ button:disabled{opacity:.45;cursor:default}
 @keyframes pulse{to{transform:scale(1.03)}}
 .pad{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pad[hidden]{display:none}.pad button{height:62px;font-size:22px;font-weight:600;touch-action:none}
 .pb input{width:100%;padding:8px;margin:6px 0;font:inherit;border:3px solid var(--ink);background:#fff;color:var(--ink)}
+.pb ul{margin:8px 0 12px;padding-left:20px}
 .toast{position:absolute;left:50%;top:40%;transform:translateX(-50%);background:var(--paper);border:3px solid var(--ink);padding:6px 12px;font-size:17px;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 .modal{position:absolute;inset:0;background:rgba(8,12,20,.55);display:none;align-items:flex-end;padding:10px 10px calc(env(safe-area-inset-bottom) + 10px)}
@@ -586,7 +587,22 @@ setInterval(autoSave,30000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave()});
 const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
+// ---------- updates ----------
+// On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
+const VERSION=2;
+const CHANGES=[{v:2,items:['Save your game to Drive: Merchant > Backup, pick a name and code. It then auto-saves.','Export and Import a save file from the same Backup tab.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
+function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
+function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
+try{const old=localStorage.cosyPondVer;if(old!==undefined&&old!==null&&+old<VERSION)showChanges(+old);localStorage.cosyPondVer=VERSION}catch(e){}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{
+  const check=()=>{if(reg.waiting&&navigator.serviceWorker.controller)showUpdate()};
+  check();reg.addEventListener('updatefound',()=>reg.installing.addEventListener('statechange',check));
+  const poll=()=>reg.update().catch(()=>{});setInterval(poll,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+  let r=0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!r&&localStorage.cosyPondUpd){r=1;localStorage.removeItem('cosyPondUpd');location.reload()}});
+}).catch(()=>{}));
 const ACT={
+  upd:()=>{localStorage.cosyPondUpd=1;navigator.serviceWorker.getRegistration().then(r=>r&&r.waiting?r.waiting.postMessage('skip'):location.reload())},
   close,tab:v=>{tab=v;merchant()},
   sell:v=>{sellWhere(b=>b.i===v);merchant()},
   sellAll:()=>{sellWhere(()=>true);merchant()},
@@ -649,6 +665,5 @@ window.selfTest=()=>{
 fit();hud();away();requestAnimationFrame(frame);
 }
 </script>
-<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
