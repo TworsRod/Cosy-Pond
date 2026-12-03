@@ -1,17 +1,26 @@
-// Cosy Pond save keeper. Paste into script.google.com, then Deploy > New deployment > Web app
-// (Execute as: Me, Who has access: Anyone). Saves go in the Drive folder with the ID below.
-const FOLDER_ID = '18hqMsu_7fegxGyUCbu-ipKJ-9QdnVKNk'; // Rodrigue's Cosy Pond folder in Drive
-const MAX_BYTES = 100000;
+// Cosy Pond cloud saves. Paste into script.google.com, then Deploy > Manage deployments > edit > New version.
+// Before first use set two Script Properties (Project Settings > Script Properties):
+//   INVITE = the invite word you give your friends (keep it out of GitHub)
+// Saves go in the Drive folder with the ID below, one file per player.
+const FOLDER_ID = '18hqMsu_7fegxGyUCbu-ipKJ-9QdnVKNk';
+const MAX_BYTES = 100000;   // biggest save accepted
+const MAX_NEW_PER_DAY = 10; // new players allowed per day, so nobody can flood the folder
 const SALT = 'cosy-pond-v1';
 
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function hash(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, SALT + s)); }
+function sha(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s)); }
+function oldHash(code) { return sha(SALT + code); }                    // first version: same salt for everyone
+function hash(name, code) { return sha(SALT + ':' + name + ':' + code); } // now also tied to the player's name
 function folder() { return DriveApp.getFolderById(FOLDER_ID); }
 
 function doPost(e) {
   try {
     if (e.postData.contents.length > MAX_BYTES) return out({ ok: false, error: 'Save too big' });
     const r = JSON.parse(e.postData.contents);
+    const props = PropertiesService.getScriptProperties();
+    const invite = props.getProperty('INVITE');
+    if (!invite) return out({ ok: false, error: 'Cloud save is not set up yet' });
+    if (String(r.invite || '').trim().toLowerCase() !== invite.trim().toLowerCase()) return out({ ok: false, error: 'Wrong invite word' });
     const name = String(r.name || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
     const code = String(r.code || '');
     if (!name || code.length < 4) return out({ ok: false, error: 'Need a name and a code of 4+ characters' });
@@ -20,10 +29,16 @@ function doPost(e) {
       const dir = folder(), files = dir.getFilesByName(name + '.json');
       const file = files.hasNext() ? files.next() : null;
       const rec = file ? JSON.parse(file.getBlob().getDataAsString()) : null;
-      if (rec && rec.h !== hash(code)) return out({ ok: false, error: 'Wrong code for that name' });
+      if (rec && rec.h !== hash(name, code) && rec.h !== oldHash(code)) return out({ ok: false, error: 'Wrong code for that name' });
       if (r.action === 'get') return rec ? out({ ok: true, updated: rec.updated, save: rec.save }) : out({ ok: false, error: 'No save found for that name' });
       if (r.action === 'put') {
-        const body = JSON.stringify({ h: hash(code), updated: Date.now(), save: r.save });
+        if (!rec) { // a new player: check today's limit
+          const day = new Date().toISOString().slice(0, 10);
+          const n = props.getProperty('NEW_DAY') === day ? Number(props.getProperty('NEW_COUNT')) : 0;
+          if (n >= MAX_NEW_PER_DAY) return out({ ok: false, error: 'Too many new players today, try tomorrow' });
+          props.setProperties({ NEW_DAY: day, NEW_COUNT: String(n + 1) });
+        }
+        const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), save: r.save }); // also upgrades old-style hashes
         if (file) file.setContent(body); else dir.createFile(name + '.json', body, 'application/json');
         return out({ ok: true });
       }

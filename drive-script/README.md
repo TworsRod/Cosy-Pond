@@ -1,8 +1,13 @@
-# Setting up Drive saves (about 5 minutes, one time)
-1. Go to script.google.com, sign in as Rodrigue, press New project.
-2. Delete the sample code and paste in everything from `Code.gs`. Press Save.
-3. Press Deploy > New deployment > the cog > Web app. Set "Execute as" to Me and "Who has access" to Anyone. Press Deploy and approve the Google permission prompts (it needs Drive access to write into the saves folder).
-4. Copy the Web app URL.
-5. In `index.html`, paste it between the quotes in `const SYNC_URL=''`, commit and push.
-6. In the game: Merchant > Backup tab shows the Drive section. Each player enters a name and code and presses Save to Drive once (or Load from Drive on a new phone); after that it auto-saves within about 30 seconds of any change.
-Saves go in Rodrigue's Cosy Pond Drive folder (the ID is at the top of Code.gs), one file per player. If you edit Code.gs later, use Deploy > Manage deployments > edit > New version.
+# Cloud saves: setup and updating
+Saves are kept by a small Google Apps Script (`Code.gs`) in a Drive folder (ID at the top of the file), one file per player. Keep that folder private, don't share it with friends. They only need the game link.
+
+## Updating the script (after a new Code.gs)
+1. script.google.com > open the Cosy Pond project > replace everything with the new `Code.gs` > Save.
+2. Project Settings (cog) > Script Properties > Add script property: name `INVITE`, value = your invite word (a word only your friends know). Do not put it in GitHub.
+3. Deploy > Manage deployments > pencil (Edit) > Version: New version > Deploy. The web address stays the same, so the game needs no change.
+
+## Day to day
+- Give friends the game link, the invite word, and tell them to pick their own name and secret code in Merchant > Cloud save.
+- To change the invite word, edit `INVITE` in Script Properties (no redeploy needed). Players enter the new word next time.
+- Limits: 10 new players per day, saves up to 100 KB. Change `MAX_NEW_PER_DAY` in `Code.gs` if needed.
+- Codes are stored scrambled (hashed) in the save files, never as plain text.
