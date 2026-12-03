@@ -85,6 +85,7 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
     <span class="chip sub" id="where">Willow Pond · Bread</span>
     <div class="row3"><span class="chip" id="bskt">Basket 0</span><button id="snd">Sound on</button></div>
   </div>
+  <input type="file" id="impf" accept=".json,application/json" hidden>
   <div class="toast" id="toast" role="status"></div>
   <div class="bot">
     <button id="cast">Cast</button>
@@ -161,7 +162,8 @@ if(!S.log||typeof S.log!=='object')S.log={};
 S.basket=(Array.isArray(S.basket)?S.basket:[]).filter(b=>b&&Number.isInteger(b.i)&&b.i>=0&&b.i<FISH.length&&Number.isFinite(b.kg)&&Number.isFinite(b.v)).slice(0,500);
 S.music=S.music!==false;
 if(!Number.isFinite(S.seen))S.seen=Date.now();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let noSave=0; // set while importing a save so the old game can't overwrite it on reload
+const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 // ---------- rules ----------
 const phase=t=>(t%DAY)/DAY;
@@ -532,7 +534,7 @@ let tab='sell',say='';
 const GREET=['Fresh from the pond? Let me see.','Ah, a fisher! What have you got?','Prices are fair here. Promise.'];
 function merchant(){
   if(!say)say=GREET[Math.floor(Math.random()*GREET.length)];
-  const T=['sell','rods','bait','net'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net'}[k]}</button>`).join('');
+  const T=['sell','rods','bait','net','save'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net',save:'Backup'}[k]}</button>`).join('');
   let b='';
   if(tab==='sell'){
     const g={};S.basket.forEach(x=>{const e=g[x.i]||(g[x.i]={f:FISH[x.i],n:0,v:0});e.n++;e.v+=x.v});
@@ -546,6 +548,7 @@ function merchant(){
     return `<div class="row"><img class="sp" src="${rodImg(i)}" alt=""><div><b>${r.n}</b><small>${i?`Rare +${pct(r.rare)}% · Size ×${r.size} · Bites ${pct(1-r.bite)}% faster · Reel bar +${pct(r.bar/RODS[0].bar-1)}%`:'Where everyone starts'}</small></div>${btn}</div>`}).join('');
   if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<x.p?'disabled':''}>10 for <span class="coin"></span>${x.p}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
   if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(4*RODS[S.rod].bite*10)/10} min with your rod.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
+  if(tab==='save')b=`<small>Your game lives only on this phone. Export makes a save file: in the share sheet pick Save to Files, then Google Drive. Import loads one back (this replaces the current game).</small><button class="wide" data-a="exp">Export save</button><button class="wide" data-a="imp">Import save</button>`;
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
 }
 function log(){
@@ -569,9 +572,18 @@ const ACT={
   useBait:v=>{S.bait=v;merchant()},
   net:v=>{if(v===S.net+1&&buy(NETS[v].p))S.net=v;merchant()},
   pond:v=>{if(buy(PONDS[v].p)){S.ponds[v]=1;ACT.go(v)}else travel()},
+  exp:()=>{S.seen=Date.now();save();
+    const f=new File([JSON.stringify(S)],'cosy-pond-save.json',{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();toast('Save file downloaded')}},
+  imp:()=>$('impf').click(),
   go:v=>{if(st!=='idle')setSt('idle');S.pond=v;build();close();toast(`Welcome to ${PONDS[v].n}`)},
 };
 M.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===M)close();return}const v=b.dataset.v;ACT[b.dataset.a](v&&/^\d+$/.test(v)?+v:v);save();hud()});
+$('impf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  f.text().then(t=>{let v;try{v=JSON.parse(t)}catch(x){}
+    if(!v||typeof v!=='object'||!Number.isFinite(v.coins)||!Array.isArray(v.basket)){toast('That is not a Cosy Pond save');return}
+    noSave=1;localStorage.setItem(KEY,t);location.reload()})});
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{say='';tab='sell';({merchant,log,travel})[b.dataset.open]()}));
 
 function away(){
