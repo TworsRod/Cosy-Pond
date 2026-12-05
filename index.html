@@ -105,7 +105,8 @@ const RODS=[
  {n:'Willow Rod',p:150,rare:.35,size:1.2,bite:.85,bar:.34,c:['#a8743f','#5e3b1e'],reel:'#b8b8b8'},
  {n:'Oak Rod',p:600,rare:.8,size:1.45,bite:.7,bar:.39,c:['#7a4d28','#3a2414'],reel:'#c9c9c9',tip:'#e04a36'},
  {n:'Silverline',p:2000,rare:1.4,size:1.75,bite:.55,bar:.45,c:['#e3eaf0','#7d8c9c'],reel:'#f2c14e',tip:'#7fd3ff'},
- {n:'Moonglass Rod',p:6000,rare:2.4,size:2.1,bite:.4,bar:.52,c:['#c4b4ff','#5a47b8'],reel:'#fff6a8',tip:'#fff6a8',glow:1}];
+ {n:'Moonglass Rod',p:6000,rare:2.4,size:2.1,bite:.4,bar:.52,c:['#c4b4ff','#5a47b8'],reel:'#fff6a8',tip:'#fff6a8',glow:1},
+ {n:'Aurora Rod',p:15000,rare:3.4,size:2.5,bite:.3,bar:.6,c:['#8af0d0','#2a6aa0'],reel:'#ffffff',tip:'#b8fff0',glow:1}];
 const BAIT=[
  {n:'Bread',p:0,rare:0,bite:1,d:'Free, never runs out'},
  {n:'Worms',p:30,rare:.15,bite:.75,d:'Bites come faster'},
@@ -116,7 +117,8 @@ const NETS=[{cap:5,p:0},{cap:12,p:300},{cap:25,p:1500}]; // offline catches are 
 const PONDS=[
  {n:'Willow Pond',p:0,water:['#4a9cb0','#2f7590','#1f5470'],hill:'#3f7246',hill2:'#2c5235',pads:5,reeds:3},
  {n:'Lily Marsh',p:800,water:['#58a083','#3a7d64','#245a4a'],hill:'#5b7a3a',hill2:'#3d5429',pads:11,reeds:6,flowers:1},
- {n:'Moonwell Lake',p:3500,water:['#4677b0','#2c5489','#1b3762'],hill:'#46588a',hill2:'#2d3860',pads:0,reeds:2,mist:1}];
+ {n:'Moonwell Lake',p:3500,water:['#4677b0','#2c5489','#1b3762'],hill:'#46588a',hill2:'#2d3860',pads:0,reeds:2,mist:1},
+ {n:'Frostglass Cove',p:9000,req:5,water:['#8ac8e0','#5a98c0','#2f5f8f'],hill:'#c8dcec',hill2:'#8fa8c8',pads:0,reeds:2,snow:1}];
 // [pond, name, rarity, time (a any / d day / n night), rod needed, kg range, base price, colours, shape]
 const FISH=[
  [0,'Minnow','common','a',0,[.05,.2],4,['#9fb0a8','#e3ebe3','#6d827a'],'s'],
@@ -159,7 +161,16 @@ const FISH=[
  [2,'Frostfin Roach','common','n',0,[.1,.5],19,['#a8d0e8','#f0fbff','#5a8aa8'],'s'],
  [2,'Mist Perch','uncommon','a',2,[.3,1.5],70,['#b8c8d8','#ffffff','#6a7a8a'],'o'],
  [2,'Comet Barb','uncommon','n',3,[.2,1],90,['#5a4a9a','#ffe8a8','#2a2058'],'t'],
- [2,'Aurora Trout','rare','n',4,[1,5],260,['#4ad0a8','#d8a8ff','#2a4a8a'],'l']
+ [2,'Aurora Trout','rare','n',4,[1,5],260,['#4ad0a8','#d8a8ff','#2a4a8a'],'l'],
+ [3,'Snowflake Smelt','common','d',0,[.05,.3],30,['#e8f4ff','#ffffff','#8ab0d0'],'s'],
+ [3,'Icicle Tetra','common','n',0,[.05,.25],32,['#a8d8f0','#f0fbff','#4a88b8'],'s'],
+ [3,'Frost Minnow','common','a',0,[.1,.4],28,['#c0d8e8','#ffffff','#6a90b0'],'t'],
+ [3,'Glacier Perch','uncommon','a',0,[.4,2],110,['#6a9ac0','#d8ecf8','#3a5f88'],'o'],
+ [3,'Polar Char','uncommon','d',0,[.5,2.5],125,['#d8785a','#fff0e8','#6a90b0'],'l'],
+ [3,'Winter Pike','uncommon','n',0,[1,4],140,['#4a6a8a','#c0d4e8','#2a3f5a'],'l'],
+ [3,'Crystal Eel','rare','n',0,[.5,2],380,['#a8e8f8','#ffffff','#5ab0d8'],'e'],
+ [3,'Aurora Salmon','rare','d',0,[1,6],420,['#58e0b0','#e8c8ff','#2a6a9a'],'r'],
+ [3,'Northern Lights Koi','legendary','a',5,[2,9],3500,['#78f0c8','#f0e0ff','#c868e8'],'l']
 ].map(([pond,n,r,t,rod,kg,p,col,sh],i)=>({i,pond,n,r,t,rod,kg,p,col,sh}));
 const TIME={a:'Any time',d:'Daytime',n:'Night'};
 
@@ -170,12 +181,12 @@ let S=DEF();
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(DEF(),v)}catch(e){}
 const clampI=(v,lo,hi)=>Number.isInteger(v)?Math.min(hi,Math.max(lo,v)):lo;
 S.coins=Number.isFinite(S.coins)&&S.coins>=0?Math.floor(S.coins):0;
-S.rod=clampI(S.rod,0,4);S.net=clampI(S.net,0,2);S.pond=clampI(S.pond,0,2);S.bait=clampI(S.bait,0,3);
+S.rod=clampI(S.rod,0,5);S.net=clampI(S.net,0,2);S.pond=clampI(S.pond,0,3);S.bait=clampI(S.bait,0,3);
 if(!Array.isArray(S.baits)||S.baits.length!==4)S.baits=[0,0,0,0];
 if(!Array.isArray(S.bobs)||S.bobs.length!==5)S.bobs=[1,0,0,0,0];S.bob=clampI(S.bob,0,4);if(!S.bobs[S.bob])S.bob=0;
 if(!S.day||typeof S.day!=='object')S.day={d:'',n:0,done:0};
 S.baits=S.baits.map(n=>Number.isInteger(n)&&n>0?n:0);
-if(!Array.isArray(S.ponds)||S.ponds.length!==3)S.ponds=[1,0,0];
+if(!Array.isArray(S.ponds))S.ponds=[1,0,0,0];while(S.ponds.length<4)S.ponds.push(0);S.ponds=S.ponds.slice(0,4);
 if(!S.ponds[S.pond])S.pond=0;
 if(!S.log||typeof S.log!=='object')S.log={};
 S.basket=(Array.isArray(S.basket)?S.basket:[]).filter(b=>b&&Number.isInteger(b.i)&&b.i>=0&&b.i<FISH.length&&Number.isFinite(b.kg)&&Number.isFinite(b.v)).slice(0,500);
@@ -186,11 +197,15 @@ let noSave=0; // set while importing a save so the old game can't overwrite it o
 const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 // ---------- rules ----------
+// Weather: same for everyone, changes every 45 minutes. Rain makes fish bite sooner and rarer ones more likely.
+const slotRnd=n=>{const s=(n+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const isRain=t=>slotRnd(Math.floor(t/2700e3))<.28;
+const isDecember=()=>new Date().getMonth()===11;
 const phase=t=>(t%DAY)/DAY;
 const hourAt=t=>(phase(t)*24+6)%24; // phase 0 = 6 am
 const isNight=t=>phase(t)>=.6;       // about 8:24 pm to 6 am
 function roll(pond,rod,bait,night,rnd=Math.random,off=false){ // off = caught by the keep-net while away: only species already in the fish log, never legendary or ultra rare
-  const bonus=RODS[rod].rare+BAIT[bait].rare;
+  const bonus=RODS[rod].rare+BAIT[bait].rare+(!off&&isRain(Date.now())?.4:0);
   const ok=FISH.filter(f=>f.pond===pond&&f.rod<=rod&&(f.t==='a'||(f.t==='n')===night)&&(!off||S.log[f.i]));
   const tiers=Object.keys(RAR).filter(r=>!(off&&(r==='legendary'||r==='ultra'))&&ok.some(f=>f.r===r));
   if(!tiers.length)return null; // keep-net with nothing it is allowed to catch
@@ -488,6 +503,12 @@ function frame(ms){
     if(st==='bite'){ctx.fillStyle='#1b1410';ctx.fillRect(ox-1,oy-14,4,9);ctx.fillStyle='#fff';ctx.fillRect(ox,oy-13,2,5);ctx.fillRect(ox,oy-7,2,1)}
     if(st==='reel'&&el<300){ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<6;i++)ctx.fillRect(tgx-4+i*2,tgy-2-Math.round(Math.abs(Math.sin(i+el/60))*4),1,1)}
   }
+  // weather on top of the scene
+  const rain=isRain(Date.now()),snow=P.snow||isDecember();
+  if(rain){ctx.fillStyle=L>.6?'rgba(210,225,255,.55)':'rgba(170,190,240,.45)';
+    for(let i=0;i<70;i++){const sp=40+(i*37)%30,x=Math.round(((i*53+t*12)%W+W)%W),y=Math.round((((i*29)%H)+t*sp)%H);ctx.fillRect(x,y,1,3)}
+    ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<10;i++){const x=Math.round((i*47+Math.floor(t*6)*13)%W),y=hz+6+Math.round((i*31+Math.floor(t*6)*7)%(dk-hz-8));ctx.fillRect(x,y,3,1)}}
+  else if(snow){ctx.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<(P.snow?60:25);i++){const x=Math.round(((i*61+Math.sin(t+i)*6)%W+W)%W),y=Math.round(((i*43)%H+t*(6+i%5))%H);ctx.fillRect(x,y,i%4?1:2,i%4?1:2)}}
   if(st==='fight'&&Math.random()<dt*7)ripple(tgx+Math.round((Math.random()-.5)*8),tgy+Math.round((Math.random()-.5)*4));
   for(let i=rip.length-1;i>=0;i--){const r=rip[i];r.r+=dt*12;r.a-=dt*.8;if(r.a<=0){rip.splice(i,1);continue}
     ctx.fillStyle=`rgba(255,255,255,${r.a*.6})`;const n=10+r.r*4|0;for(let j=0;j<n;j++){const a=j/n*Math.PI*2;ctx.fillRect(Math.round(r.x+Math.cos(a)*r.r),Math.round(r.y+Math.sin(a)*r.r*.35),1,1)}}
@@ -510,7 +531,7 @@ function hud(){
 }
 let lastClock='';
 function tick(now,dt){
-  const h=hourAt(now),hh=Math.floor(h),mm=Math.floor(h%1*60/5)*5,lbl=`${(hh+11)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'am':'pm'} · ${isNight(now)?'Night':'Day'}`;
+  const h=hourAt(now),hh=Math.floor(h),mm=Math.floor(h%1*60/5)*5,lbl=`${(hh+11)%12+1}:${String(mm).padStart(2,'0')} ${hh<12?'am':'pm'} · ${isNight(now)?'Night':'Day'}${isRain(now)?' · Rain':''}`;
   if(lbl!==lastClock){$('clock').textContent=lbl;lastClock=lbl}
   const el=performance.now()-stT;
   if(st==='cast'&&el>500){setSt('wait');ripple(Math.round(W*.4),Math.round(H*.5),1);nib=performance.now()+800+Math.random()*1500}
@@ -529,7 +550,7 @@ function press(){
   if(st==='idle'){
     if(S.bait&&S.baits[S.bait]<=0)S.bait=0;
     if(S.bait)S.baits[S.bait]--;
-    wait=(3000+Math.random()*5000)*RODS[S.rod].bite*BAIT[S.bait].bite;
+    wait=(3000+Math.random()*5000)*RODS[S.rod].bite*BAIT[S.bait].bite*(isRain(Date.now())?.8:1);
     setSt('cast');hud();save();sfx(SFX.cast);
   }else if(st==='cast'||st==='wait'){setSt('idle');toast('Too soon!')}
   else if(st==='bite'){fight=fightNew(roll(S.pond,S.rod,S.bait,isNight(Date.now())),S.rod);setSt('fight')}
@@ -596,7 +617,7 @@ function log(){
 }
 function travel(){
   open('Travel',PONDS.map((P,i)=>{const n=FISH.filter(f=>f.pond===i&&S.log[f.i]).length,tot=FISH.filter(f=>f.pond===i).length;
-    return `<div class="row"><div></div><div><b>${P.n}</b><small>${n}/${tot} fish found</small></div>${i===S.pond?'<button disabled>You’re here</button>':S.ponds[i]?`<button data-a="go" data-v="${i}">Go</button>`:`<button data-a="pond" data-v="${i}" ${S.coins<P.p?'disabled':''}>Unlock <span class="coin"></span>${fmt(P.p)}</button>`}</div>`}).join(''));
+    return `<div class="row"><div></div><div><b>${P.n}</b><small>${n}/${tot} fish found</small></div>${i===S.pond?'<button disabled>You’re here</button>':P.req&&S.rod<P.req&&!S.ponds[i]?`<button disabled>Needs ${RODS[P.req].n}</button>`:S.ponds[i]?`<button data-a="go" data-v="${i}">Go</button>`:`<button data-a="pond" data-v="${i}" ${S.coins<P.p?'disabled':''}>Unlock <span class="coin"></span>${fmt(P.p)}</button>`}</div>`}).join(''));
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let PID={n:'',c:'',i:'',auto:0};try{Object.assign(PID,JSON.parse(localStorage.cosyPondId||'{}'))}catch(e){}
@@ -622,8 +643,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=8;
-const CHANGES=[{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=9;
+const CHANGES=[{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
@@ -645,7 +666,7 @@ const ACT={
   useBob:v=>{if(S.bobs[v])S.bob=v;merchant()},
   useBait:v=>{S.bait=v;merchant()},
   net:v=>{if(v===S.net+1&&buy(NETS[v].p))S.net=v;merchant()},
-  pond:v=>{if(buy(PONDS[v].p)){S.ponds[v]=1;ACT.go(v)}else travel()},
+  pond:v=>{if(!(PONDS[v].req&&S.rod<PONDS[v].req)&&buy(PONDS[v].p)){S.ponds[v]=1;ACT.go(v)}else travel()},
   up:()=>syncNow('put'),down:()=>syncNow('get'),
   go:v=>{if(st!=='idle')setSt('idle');S.pond=v;build();close();toast(`Welcome to ${PONDS[v].n}`)},
 };
