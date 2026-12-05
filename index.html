@@ -146,7 +146,19 @@ const FISH=[
  [2,'Starscale Pike','rare','n',3,[2,9],240,['#2d3e80','#c8d4ff','#f2e27a'],'l'],
  [2,'Celestial Sturgeon','legendary','n',4,[10,40],2200,['#6a5ab8','#e8e0ff','#fff6a8'],'l'],
  [0,'Rodrigue','ultra','d',2,[3,9],5000,['#c43fa8','#ffe6f8','#5a1a6e'],'l'],
- [2,'Elicia','ultra','n',3,[3,9],5000,['#4fd0e8','#f4fdff','#a3278f'],'l']
+ [2,'Elicia','ultra','n',3,[3,9],5000,['#4fd0e8','#f4fdff','#a3278f'],'l'],
+ [0,'Dandelion Dace','common','d',0,[.1,.6],12,['#e8d86a','#fff8c8','#a89830'],'s'],
+ [0,'Sleepy Bream','common','n',0,[.3,1.2],14,['#6a7a8a','#c8d4e0','#3a4a5a'],'o'],
+ [0,'Acorn Goby','uncommon','a',1,[.1,.5],38,['#a8743f','#f0d8b0','#5e3b1e'],'t'],
+ [0,'Teacup Carp','rare','d',2,[.5,2.5],120,['#e8a8c0','#fff0f4','#b05a7a'],'r'],
+ [1,'Duckweed Minnow','common','a',0,[.05,.3],13,['#7ab85a','#e0f5c8','#3f7a30'],'s'],
+ [1,'Mudskipper','uncommon','d',1,[.1,.6],45,['#8a7a4a','#e8dca8','#4a3f20'],'t'],
+ [1,'Marsh Gar','uncommon','n',2,[.8,3],65,['#4a6a5a','#c8e0d0','#2a3f35'],'e'],
+ [1,'Bog Lantern Eel','rare','n',3,[.5,2.5],170,['#2a4a3a','#8affc0','#1a2a22'],'e'],
+ [2,'Frostfin Roach','common','n',0,[.1,.5],19,['#a8d0e8','#f0fbff','#5a8aa8'],'s'],
+ [2,'Mist Perch','uncommon','a',2,[.3,1.5],70,['#b8c8d8','#ffffff','#6a7a8a'],'o'],
+ [2,'Comet Barb','uncommon','n',3,[.2,1],90,['#5a4a9a','#ffe8a8','#2a2058'],'t'],
+ [2,'Aurora Trout','rare','n',4,[1,5],260,['#4ad0a8','#d8a8ff','#2a4a8a'],'l']
 ].map(([pond,n,r,t,rod,kg,p,col,sh],i)=>({i,pond,n,r,t,rod,kg,p,col,sh}));
 const TIME={a:'Any time',d:'Daytime',n:'Night'};
 
@@ -174,10 +186,11 @@ const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))
 const phase=t=>(t%DAY)/DAY;
 const hourAt=t=>(phase(t)*24+6)%24; // phase 0 = 6 am
 const isNight=t=>phase(t)>=.6;       // about 8:24 pm to 6 am
-function roll(pond,rod,bait,night,rnd=Math.random,off=false){ // off = caught by the keep-net while away: no legendary or ultra rare
+function roll(pond,rod,bait,night,rnd=Math.random,off=false){ // off = caught by the keep-net while away: only species already in the fish log, never legendary or ultra rare
   const bonus=RODS[rod].rare+BAIT[bait].rare;
-  const ok=FISH.filter(f=>f.pond===pond&&f.rod<=rod&&(f.t==='a'||(f.t==='n')===night));
+  const ok=FISH.filter(f=>f.pond===pond&&f.rod<=rod&&(f.t==='a'||(f.t==='n')===night)&&(!off||S.log[f.i]));
   const tiers=Object.keys(RAR).filter(r=>!(off&&(r==='legendary'||r==='ultra'))&&ok.some(f=>f.r===r));
+  if(!tiers.length)return null; // keep-net with nothing it is allowed to catch
   const ws=tiers.map(r=>RAR[r].w*(1+bonus*RAR[r].m));
   let x=rnd()*ws.reduce((a,b)=>a+b,0),k=0;
   while(k<ws.length-1&&x>=ws[k])x-=ws[k++];
@@ -196,7 +209,7 @@ function idle(now){
   const gap=now-S.seen,iv=15*60e3*RODS[S.rod].bite,cap=NETS[S.net].cap;
   if(gap<iv)return null;
   const all=Math.floor(gap/iv),n=Math.min(all,cap),got=[];
-  for(let k=1;k<=n;k++)got.push(roll(S.pond,S.rod,0,isNight(S.seen+k*iv),Math.random,true));
+  for(let k=1;k<=n;k++){const c=roll(S.pond,S.rod,0,isNight(S.seen+k*iv),Math.random,true);if(c)got.push(c)}
   S.seen=all>cap?now:S.seen+n*iv;
   got.forEach(add);save();
   return {got,gap,full:all>=cap};
@@ -591,8 +604,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=6;
-const CHANGES=[{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=7;
+const CHANGES=[{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
