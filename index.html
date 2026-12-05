@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<!-- Pixelify draws 5 like an S, so digits come from a clearer pixel font (only the digits are downloaded) -->
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cosy, quiet, a little magical
    IDEA: a pocket pixel fishing game, the pond is the whole screen
@@ -21,7 +23,7 @@
    LAYOUT: portrait game screen, HUD chips on top, cast button and nav at the bottom */
 :root{color-scheme:dark;--wood:#6b4329;--wood2:#3a2418;--paper:#f6e7c8;--paper2:#ecd8b0;--ink:#3a2418;--acc:#e8643c;--gold:#f2c14e}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;background:#16202b;color:var(--ink);font:16px/1.3 "Pixelify Sans",ui-monospace,Menlo,monospace;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#16202b;color:var(--ink);font:16px/1.3 "Silkscreen","Pixelify Sans",ui-monospace,Menlo,monospace;overflow:hidden;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #g{position:relative;height:100dvh;width:min(100vw,calc(100dvh * .62));margin:0 auto;overflow:hidden;background:#0d1633}
 #c{position:absolute;left:0;top:0;image-rendering:pixelated;touch-action:none}
 .hud{position:absolute;inset:0 0 auto;padding:calc(env(safe-area-inset-top) + 10px) 10px 0;display:grid;gap:6px;pointer-events:none}
@@ -97,7 +99,7 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 <script>
 {
 const DAY=20*60e3; // shortcut: one in-game day = 20 real minutes, tied to the device clock
-const RAR={common:{w:60,m:0,c:'#5d7148',n:'Common',d:1.1},uncommon:{w:24,m:.5,c:'#2c7f6f',n:'Uncommon',d:1.6},rare:{w:4.5,m:1,c:'#3b5cb8',n:'Rare',d:2.3},legendary:{w:.7,m:1.5,c:'#c0701c',n:'Legendary',d:2.6}};
+const RAR={common:{w:60,m:0,c:'#5d7148',n:'Common',d:1.1},uncommon:{w:24,m:.5,c:'#2c7f6f',n:'Uncommon',d:1.6},rare:{w:4.5,m:1,c:'#3b5cb8',n:'Rare',d:2.3},legendary:{w:.7,m:1.5,c:'#c0701c',n:'Legendary',d:2.6},ultra:{w:.12,m:2,c:'#a3278f',n:'Ultra rare',d:3.1}};
 const RODS=[
  {n:'Bamboo Twig',p:0,rare:0,size:1,bite:1,bar:.30,c:['#d2ad62','#8a6a2f']},
  {n:'Willow Rod',p:150,rare:.35,size:1.2,bite:.85,bar:.34,c:['#a8743f','#5e3b1e'],reel:'#b8b8b8'},
@@ -109,7 +111,7 @@ const BAIT=[
  {n:'Worms',p:30,rare:.15,bite:.75,d:'Bites come faster'},
  {n:'Shrimp',p:90,rare:.6,bite:.9,d:'Rarer fish take notice'},
  {n:'Glow Grub',p:200,rare:1,bite:.7,d:'Fast bites and rare fish'}];
-const NETS=[{cap:10,p:0},{cap:25,p:300},{cap:50,p:1500}];
+const NETS=[{cap:5,p:0},{cap:12,p:300},{cap:25,p:1500}]; // offline catches are deliberately slow and small
 const PONDS=[
  {n:'Willow Pond',p:0,water:['#4a9cb0','#2f7590','#1f5470'],hill:'#3f7246',hill2:'#2c5235',pads:5,reeds:3},
  {n:'Lily Marsh',p:800,water:['#58a083','#3a7d64','#245a4a'],hill:'#5b7a3a',hill2:'#3d5429',pads:11,reeds:6,flowers:1},
@@ -142,7 +144,9 @@ const FISH=[
  [2,'Dusk Salmon','uncommon','a',2,[1,5],85,['#d87a5a','#ffd8c0','#8f4430'],'l'],
  [2,'Opal Char','rare','d',3,[.4,2],190,['#9ad8d0','#f8ffe8','#e08ab8'],'r'],
  [2,'Starscale Pike','rare','n',3,[2,9],240,['#2d3e80','#c8d4ff','#f2e27a'],'l'],
- [2,'Celestial Sturgeon','legendary','n',4,[10,40],2200,['#6a5ab8','#e8e0ff','#fff6a8'],'l']
+ [2,'Celestial Sturgeon','legendary','n',4,[10,40],2200,['#6a5ab8','#e8e0ff','#fff6a8'],'l'],
+ [0,'Rodrigue','ultra','d',2,[3,9],5000,['#c43fa8','#ffe6f8','#5a1a6e'],'l'],
+ [2,'Elicia','ultra','n',3,[3,9],5000,['#4fd0e8','#f4fdff','#a3278f'],'l']
 ].map(([pond,n,r,t,rod,kg,p,col,sh],i)=>({i,pond,n,r,t,rod,kg,p,col,sh}));
 const TIME={a:'Any time',d:'Daytime',n:'Night'};
 
@@ -170,10 +174,10 @@ const save=()=>{if(noSave)return;try{localStorage.setItem(KEY,JSON.stringify(S))
 const phase=t=>(t%DAY)/DAY;
 const hourAt=t=>(phase(t)*24+6)%24; // phase 0 = 6 am
 const isNight=t=>phase(t)>=.6;       // about 8:24 pm to 6 am
-function roll(pond,rod,bait,night,rnd=Math.random){
+function roll(pond,rod,bait,night,rnd=Math.random,off=false){ // off = caught by the keep-net while away: no legendary or ultra rare
   const bonus=RODS[rod].rare+BAIT[bait].rare;
   const ok=FISH.filter(f=>f.pond===pond&&f.rod<=rod&&(f.t==='a'||(f.t==='n')===night));
-  const tiers=Object.keys(RAR).filter(r=>ok.some(f=>f.r===r));
+  const tiers=Object.keys(RAR).filter(r=>!(off&&(r==='legendary'||r==='ultra'))&&ok.some(f=>f.r===r));
   const ws=tiers.map(r=>RAR[r].w*(1+bonus*RAR[r].m));
   let x=rnd()*ws.reduce((a,b)=>a+b,0),k=0;
   while(k<ws.length-1&&x>=ws[k])x-=ws[k++];
@@ -189,10 +193,10 @@ function add(c){
   L.n++;L.best=Math.max(L.best,c.kg);return res;
 }
 function idle(now){
-  const gap=now-S.seen,iv=4*60e3*RODS[S.rod].bite,cap=NETS[S.net].cap;
+  const gap=now-S.seen,iv=15*60e3*RODS[S.rod].bite,cap=NETS[S.net].cap;
   if(gap<iv)return null;
   const all=Math.floor(gap/iv),n=Math.min(all,cap),got=[];
-  for(let k=1;k<=n;k++)got.push(roll(S.pond,S.rod,0,isNight(S.seen+k*iv)));
+  for(let k=1;k<=n;k++)got.push(roll(S.pond,S.rod,0,isNight(S.seen+k*iv),Math.random,true));
   S.seen=all>cap?now:S.seen+n*iv;
   got.forEach(add);save();
   return {got,gap,full:all>=cap};
@@ -528,7 +532,7 @@ function open(title,body,tabs){MP.innerHTML=`<div class="ph"><span>${title}</spa
 function close(){M.classList.remove('on')}
 const tag=r=>`<span class="tag" style="background:${RAR[r].c}">${RAR[r].n}</span>`;
 function catchCard({c,isNew,rec}){
-  MP.innerHTML=`<div class="card"><div>${tag(c.f.r)}</div><img class="${c.f.r==='legendary'?'legend':''}" src="${spr(c.f)}" alt=""><div class="nm">${c.f.n}</div>
+  MP.innerHTML=`<div class="card"><div>${tag(c.f.r)}</div><img class="${c.f.r==='legendary'||c.f.r==='ultra'?'legend':''}" src="${spr(c.f)}" alt=""><div class="nm">${c.f.n}</div>
   <div class="st">${c.kg} kg · worth <span class="coin"></span>${fmt(c.v)}</div><div>${isNew?'<span class="badge">New!</span>':''}${rec?'<span class="badge">Record!</span>':''}</div>
   <p>Added to your basket. Sell it to the merchant for coins.</p><button class="wide" data-a="close">Keep fishing</button></div>`;M.classList.add('on');
 }
@@ -549,7 +553,7 @@ function merchant(){
     const btn=i<S.rod?'<button disabled>Owned</button>':i===S.rod?'<button disabled>In hand</button>':i===S.rod+1?`<button data-a="rod" data-v="${i}" ${S.coins<r.p?'disabled':''}><span class="coin"></span>${fmt(r.p)}</button>`:'<button disabled>Locked</button>';
     return `<div class="row"><img class="sp" src="${rodImg(i)}" alt=""><div><b>${r.n}</b><small>${i?`Rare +${pct(r.rare)}% · Size ×${r.size} · Bites ${pct(1-r.bite)}% faster · Reel bar +${pct(r.bar/RODS[0].bar-1)}%`:'Where everyone starts'}</small></div>${btn}</div>`}).join('');
   if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<x.p?'disabled':''}>10 for <span class="coin"></span>${x.p}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
-  if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(4*RODS[S.rod].bite*10)/10} min with your rod.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
+  if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(15*RODS[S.rod].bite)} min with your rod, and never the legendary or ultra rare ones.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
   if(tab==='save')b=`<small>Your game lives on this phone. Cloud save keeps a copy so you can get it back on another phone. Pick a name and a secret code (4+ characters), and enter the invite word you were given.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><input id="pi" placeholder="Invite word" maxlength="30" value="${esc(PID.i)}"><button class="wide" data-a="up">Save to cloud</button><button class="wide" data-a="down">Load from cloud</button><small id="syn">${PID.auto?'Auto-saves within about 30 seconds of any change.':''}</small>`;
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
 }
@@ -587,8 +591,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=5;
-const CHANGES=[{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=6;
+const CHANGES=[{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
