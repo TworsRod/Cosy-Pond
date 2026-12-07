@@ -113,7 +113,7 @@ const BAIT=[
  {n:'Shrimp',p:90,rare:.6,bite:.9,d:'Rarer fish take notice'},
  {n:'Glow Grub',p:200,rare:1,bite:.7,d:'Fast bites and rare fish'}];
 const BOBS=[{n:'Classic',p:0,c:['#e8443a','#fff']},{n:'Sunny',p:250,c:['#f2c14e','#fff']},{n:'Mint',p:600,c:['#3fb07a','#f6f0e0']},{n:'Plum',p:1200,c:['#a3278f','#ffd8f0']},{n:'Moonglow',p:3000,c:['#c4b4ff','#fff6a8']}];
-const NETS=[{cap:5,p:0},{cap:12,p:300},{cap:25,p:1500}]; // offline catches are deliberately slow and small
+const NETS=[{cap:4,p:0},{cap:8,p:300},{cap:15,p:1500}]; // offline catches are deliberately slow and small
 const PONDS=[
  {n:'Willow Pond',p:0,water:['#4a9cb0','#2f7590','#1f5470'],hill:'#3f7246',hill2:'#2c5235',pads:5,reeds:3},
  {n:'Lily Marsh',p:800,water:['#58a083','#3a7d64','#245a4a'],hill:'#5b7a3a',hill2:'#3d5429',pads:11,reeds:6,flowers:1},
@@ -231,15 +231,17 @@ function add(c,off=false){ // off = keep-net catch: doesn't count for the daily 
   const res={isNew:L.n===0,rec:L.n>0&&c.kg>L.best,daily:c.daily,quest:c.quest};
   L.n++;L.best=Math.max(L.best,c.kg);return res;
 }
+const OFFLINE_VALUE=.6; // keep-net fish sell for 60%
 function idle(now){
-  const gap=now-S.seen,iv=15*60e3*RODS[S.rod].bite,cap=NETS[S.net].cap;
+  const gap=now-S.seen,iv=30*60e3*RODS[S.rod].bite,cap=NETS[S.net].cap;
   if(gap<iv)return null;
   const all=Math.floor(gap/iv),n=Math.min(all,cap),got=[];
   for(let k=1;k<=n;k++){const c=roll(S.pond,S.rod,0,isNight(S.seen+k*iv),Math.random,true);if(c)got.push(c)}
   S.seen=all>cap?now:S.seen+n*iv;
-  got.forEach(c=>add(c,true));save();
+  got.forEach(c=>{c.v=Math.max(1,Math.round(c.v*OFFLINE_VALUE));add(c,true)});save();
   return {got,gap,full:all>=cap};
 }
+const HARD=1.1; // gain/1.1 and loss*1.1 together make the fight about 1.2x harder
 // Hold-to-reel fight. Positions run 0 (bottom) to 1 (top) along the track.
 function fightNew(c,rod){
   const d=RAR[c.f.r].d*(1+(c.f.i%3)*.06);
@@ -258,7 +260,7 @@ function fightStep(F,dt,h){ // h = direction the player is pressing
   if(F.bar<0){F.bar=0;F.bv=Math.abs(F.bv)*.3}else if(F.bar>1-F.size){F.bar=1-F.size;F.bv=0}
   F.inn=F.fish>=F.bar-.015&&F.fish<=F.bar+F.size+.015;
   F.grace=Math.max(0,F.grace-dt);
-  F.prog=Math.min(1,F.prog+(F.inn?.22:F.grace?0:-(.12+.06*F.d))*dt);
+  F.prog=Math.min(1,F.prog+(F.inn?.22/HARD:F.grace?0:-(.12+.06*F.d)*HARD)*dt); 
 }
 
 // ---------- pixel helpers ----------
@@ -603,7 +605,7 @@ function merchant(){
     const btn=i<S.rod?'<button disabled>Owned</button>':i===S.rod?'<button disabled>In hand</button>':i===S.rod+1?`<button data-a="rod" data-v="${i}" ${S.coins<r.p?'disabled':''}><span class="coin"></span>${fmt(r.p)}</button>`:'<button disabled>Locked</button>';
     return `<div class="row"><img class="sp" src="${rodImg(i)}" alt=""><div><b>${r.n}</b><small>${i?`Rare +${pct(r.rare)}% · Size ×${r.size} · Bites ${pct(1-r.bite)}% faster · Reel bar +${pct(r.bar/RODS[0].bar-1)}%`:'Where everyone starts'}</small></div>${btn}</div>`}).join('');
   if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<x.p?'disabled':''}>10 for <span class="coin"></span>${x.p}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
-  if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(15*RODS[S.rod].bite)} min with your rod, and never the legendary or ultra rare ones.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
+  if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(30*RODS[S.rod].bite)} min with your rod. They sell for 60% and are never legendary or ultra rare.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
   if(tab==='bob')b=BOBS.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}</b><small>A new look for your bobber.</small></div>${S.bobs[i]?`<button data-a="useBob" data-v="${i}" ${S.bob===i?'disabled':''}>${S.bob===i?'Using':'Use'}</button>`:`<button data-a="buyBob" data-v="${i}" ${S.coins<x.p?'disabled':''}><span class="coin"></span>${fmt(x.p)}</button>`}</div>`).join('');
   if(tab==='save')b=`<small>Your game lives on this phone. Cloud save keeps a copy so you can get it back on another phone. Pick a name and a secret code (4+ characters), and enter the invite word you were given.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><input id="pi" placeholder="Invite word" maxlength="30" value="${esc(PID.i)}"><button class="wide" data-a="up">Save to cloud</button><button class="wide" data-a="down">Load from cloud</button><small id="syn">${PID.auto?'Auto-saves within about 30 seconds of any change.':''}</small>`;
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
@@ -643,8 +645,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=9;
-const CHANGES=[{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=10;
+const CHANGES=[{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
