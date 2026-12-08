@@ -596,7 +596,7 @@ let tab='sell',say='';
 const GREET=['Fresh from the pond? Let me see.','Ah, a fisher! What have you got?','Prices are fair here. Promise.'];
 function merchant(){
   if(!say)say=GREET[Math.floor(Math.random()*GREET.length)];
-  const T=['sell','rods','bait','bob','net','save'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net',bob:'Bobbers',save:'Cloud save'}[k]}</button>`).join('');
+  const T=['sell','rods','bait','bob','net','save','board'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net',bob:'Bobbers',save:'Cloud save',board:'Leaders'}[k]}</button>`).join('');
   let b='';
   if(tab==='sell'){
     const g={};S.basket.forEach(x=>{const e=g[x.i]||(g[x.i]={f:FISH[x.i],n:0,v:0});e.n++;e.v+=x.v});
@@ -612,6 +612,11 @@ function merchant(){
   if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(30*RODS[S.rod].bite)} min with your rod. They sell for 60% and are never legendary or ultra rare.</small>`+NETS.map((n,i)=>`<div class="row"><div></div><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
   if(tab==='bob')b=BOBS.map((x,i)=>`<div class="row"><div></div><div><b>${x.n}</b><small>A new look for your bobber.</small></div>${S.bobs[i]?`<button data-a="useBob" data-v="${i}" ${S.bob===i?'disabled':''}>${S.bob===i?'Using':'Use'}</button>`:`<button data-a="buyBob" data-v="${i}" ${S.coins<x.p?'disabled':''}><span class="coin"></span>${fmt(x.p)}</button>`}</div>`).join('');
   if(tab==='save')b=`<small>Your game lives on this phone. Cloud save keeps a copy so you can get it back on another phone. Pick a name and a secret code (4+ characters), and enter the invite word you were given.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><input id="pi" placeholder="Invite word" maxlength="30" value="${esc(PID.i)}"><button class="wide" data-a="up">Save to cloud</button><button class="wide" data-a="down">Load from cloud</button><small id="syn">${PID.auto?'Auto-saves within about 30 seconds of any change.':''}</small>`;
+  if(tab==='board'){
+    if(board===null)loadBoard();
+    const me=PID.n.toLowerCase().replace(/[^a-z0-9]/g,'');
+    b=`<small>Ranked by fish found in the Fish log, then by fish caught. Updates when players save.</small>`+(Array.isArray(board)?(board.length?board.map((r,i)=>`<div class="row"><div><b>${i+1}</b></div><div><b>${esc(r.n)}${r.k===me?' (you)':''}</b><small>${r.f}/${FISH.length} fish found · ${r.c} caught</small></div></div>`).join(''):'<small>Nobody is on the board yet.</small>'):`<small>${esc(board||'')}</small>`)+'<button class="wide" data-a="board">Refresh</button>';
+  }
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
 }
 function log(){
@@ -631,7 +636,8 @@ const setSyn=t=>{const e=$('syn');if(e)e.textContent=t};
 function sync(action,quiet){ // quiet = background auto-save, no messages
   if(!SYNC_URL||!PID.n)return;
   S.seen=Date.now();const sent=snap();
-  fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action,name:PID.n,code:PID.c,invite:PID.i,save:action==='put'?S:undefined})})
+  const body=JSON.stringify({action,disp:PID.n.slice(0,20),name:PID.n,code:PID.c,invite:PID.i,save:action==='put'?S:undefined});
+  fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body,keepalive:body.length<60000}) // keepalive lets the save finish even as the app closes
    .then(r=>r.json()).then(r=>{
      if(!r.ok){if(!quiet)setSyn(r.error);return}
      if(action==='put'){lastSent=sent;PID.auto=1;localStorage.cosyPondId=JSON.stringify(PID);if(!quiet)setSyn('Saved to the cloud ✓')}
@@ -641,16 +647,25 @@ function sync(action,quiet){ // quiet = background auto-save, no messages
 function syncNow(action){PID.n=$('pn').value.trim();PID.c=$('pc').value;PID.i=$('pi').value.trim();setSyn('Working…');sync(action)}
 let lastSent='';
 const snap=()=>JSON.stringify(Object.assign({},S,{seen:0}));
-// auto-save to the cloud every 30s, only when something changed, and when the app is put away
+// auto-save to the cloud every 15s, only when something changed, and when the app is put away or closed
 function autoSave(){if(PID.auto&&snap()!==lastSent)sync('put',1)}
-setInterval(autoSave,30000);
+setInterval(autoSave,15000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSave()});
+addEventListener('pagehide',autoSave);
+let board=null; // leaderboard rows, or a message
+function loadBoard(){
+  if(!SYNC_URL||!PID.i){board='Set up Cloud save first (Merchant > Cloud save) to see the leaderboard.';return}
+  board='Loading…';
+  fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'board',invite:PID.i})})
+   .then(r=>r.json()).then(r=>{board=r.ok?r.rows:r.error;if(tab==='board'&&M.classList.contains('on'))merchant()})
+   .catch(()=>{board='Could not reach the cloud. Are you online?';if(tab==='board'&&M.classList.contains('on'))merchant()});
+}
 const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=13;
-const CHANGES=[{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=14;
+const CHANGES=[{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
@@ -663,7 +678,7 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 }).catch(()=>{}));
 const ACT={
   upd:()=>{localStorage.cosyPondUpd=1;navigator.serviceWorker.getRegistration().then(r=>r&&r.waiting?r.waiting.postMessage('skip'):location.reload())},
-  close,tab:v=>{tab=v;merchant()},
+  close,tab:v=>{tab=v;if(v==='board')board=null;merchant()},board:()=>{board=null;merchant()},
   sell:v=>{sellWhere(b=>b.i===v);merchant()},
   sellAll:()=>{sellWhere(()=>true);merchant()},
   rod:v=>{if(v===S.rod+1&&buy(RODS[v].p)){S.rod=v;toast(`Got the ${RODS[v].n}!`)}merchant()},

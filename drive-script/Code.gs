@@ -13,6 +13,26 @@ function oldHash(code) { return sha(SALT + code); }                    // first 
 function hash(name, code) { return sha(SALT + ':' + name + ':' + code); } // now also tied to the player's name
 function folder() { return DriveApp.getFolderById(FOLDER_ID); }
 
+// Leaderboard: needs only the invite word. Ranked by fish found, then fish caught. Cached for a minute.
+function board() {
+  const cache = CacheService.getScriptCache(), hit = cache.get('board');
+  if (hit) return JSON.parse(hit);
+  const rows = [], it = folder().getFiles();
+  while (it.hasNext()) {
+    const f = it.next(), nm = f.getName();
+    if (!/\.json$/.test(nm)) continue;
+    try {
+      const rec = JSON.parse(f.getBlob().getDataAsString()), log = (rec.save && rec.save.log) || {};
+      const ids = Object.keys(log);
+      rows.push({ k: nm.replace(/\.json$/, ''), n: rec.disp || nm.replace(/\.json$/, ''), f: ids.length, c: ids.reduce((a, i) => a + (Number(log[i].n) || 0), 0) });
+    } catch (err) { /* skip a broken file */ }
+  }
+  rows.sort((a, b) => b.f - a.f || b.c - a.c);
+  const top = rows.slice(0, 20);
+  cache.put('board', JSON.stringify(top), 60);
+  return top;
+}
+
 function doPost(e) {
   try {
     if (e.postData.contents.length > MAX_BYTES) return out({ ok: false, error: 'Save too big' });
@@ -21,6 +41,7 @@ function doPost(e) {
     const invite = props.getProperty('INVITE');
     if (!invite) return out({ ok: false, error: 'Cloud save is not set up yet' });
     if (String(r.invite || '').trim().toLowerCase() !== invite.trim().toLowerCase()) return out({ ok: false, error: 'Wrong invite word' });
+    if (r.action === 'board') return out({ ok: true, rows: board() });
     const name = String(r.name || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
     const code = String(r.code || '');
     if (!name || code.length < 4) return out({ ok: false, error: 'Need a name and a code of 4+ characters' });
@@ -38,7 +59,7 @@ function doPost(e) {
           if (n >= MAX_NEW_PER_DAY) return out({ ok: false, error: 'Too many new players today, try tomorrow' });
           props.setProperties({ NEW_DAY: day, NEW_COUNT: String(n + 1) });
         }
-        const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), save: r.save }); // also upgrades old-style hashes
+        const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), disp: String(r.disp || name).replace(/[<>&"]/g, '').slice(0, 20), save: r.save }); // also upgrades old-style hashes
         if (file) file.setContent(body); else dir.createFile(name + '.json', body, 'application/json');
         return out({ ok: true });
       }
