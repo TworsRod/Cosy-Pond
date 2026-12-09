@@ -34,7 +34,7 @@ html,body{letter-spacing:.01px;margin:0;height:100%;background:#16202b;color:var
 .coin{display:inline-block;width:10px;height:10px;background:var(--gold);box-shadow:inset -2px -2px 0 #c08a1e;margin-right:6px;vertical-align:0}
 .bot{position:absolute;inset:auto 0 0;padding:0 10px calc(env(safe-area-inset-bottom) + 10px);display:grid;gap:8px}
 .nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-button{font:inherit;color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--wood2);min-height:44px;padding:4px 10px;cursor:pointer;border-radius:0;touch-action:manipulation}
+button{font:inherit;letter-spacing:.01px;color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--wood2);min-height:44px;padding:4px 10px;cursor:pointer;border-radius:0;touch-action:manipulation}
 button:active:not(:disabled),.held{transform:translateY(3px);box-shadow:0 1px 0 var(--wood2)}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
@@ -70,15 +70,21 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 .cell .sp{margin:0 auto 4px}
 .cell b{display:block;font-size:14px}
 .tag{display:inline-block;padding:1px 6px;color:#fff;font-size:13px}
-.card{text-align:center;padding:14px 12px 16px}
+.card{position:relative;text-align:center;padding:14px 12px 16px}
 .card img{width:208px;height:96px;image-rendering:pixelated;margin:6px auto}
 .card .nm{font-size:26px;font-weight:600}
 .card .st{font-size:18px;margin:6px 0 12px}
 .badge{display:inline-block;background:var(--gold);border:2px solid var(--ink);padding:0 6px;margin:0 3px;font-size:14px}
 .wide{width:100%;height:52px;font-size:19px;margin-bottom:6px}
+.newfish{background:var(--gold);border:3px solid var(--ink);box-shadow:0 4px 0 var(--wood2);font-size:22px;font-weight:600;padding:6px 8px;margin:0 0 8px;animation:pop .5s ease-out,pulse .7s .5s infinite alternate}
+.newfish small{display:block;font-size:14px;font-weight:400}
+@keyframes pop{from{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}to{transform:scale(1);opacity:1}}
+.conf{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;overflow:visible}
+.conf i{position:absolute;top:0;width:8px;height:8px;animation:fall 1.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(260px) rotate(300deg);opacity:0}}
 .legend{animation:shine 1.2s infinite alternate}
 @keyframes shine{to{filter:drop-shadow(0 0 6px #ffe28a)}}
-@media (prefers-reduced-motion:reduce){#cast.bite,.legend{animation:none}}
+@media (prefers-reduced-motion:reduce){#cast.bite,.legend,.newfish,.conf{animation:none}.conf{display:none}}
 </style>
 </head>
 <body>
@@ -408,7 +414,7 @@ function sfx(list){
   if(!AC||AC.state!=='running'||!S.music)return;
   const t=AC.currentTime;list.forEach(([f,d,du,ty,v])=>note(f,t+d,du,ty||'triangle',v||.12,3000));
 }
-const SFX={cast:[[330,0,.12,'sine',.1],[262,.07,.15,'sine',.08]],bite:[[1319,0,.1,'sine',.14],[1568,.09,.14,'sine',.14]],catch:[[784,0,.14],[988,.09,.14],[1319,.18,.3]],fail:[[330,0,.16],[247,.12,.26]],coin:[[1568,0,.12,'sine',.14],[2093,.07,.3,'sine',.12]]};
+const SFX={cast:[[330,0,.12,'sine',.1],[262,.07,.15,'sine',.08]],bite:[[1319,0,.1,'sine',.14],[1568,.09,.14,'sine',.14]],catch:[[784,0,.14],[988,.09,.14],[1319,.18,.3]],fail:[[330,0,.16],[247,.12,.26]],coin:[[1568,0,.12,'sine',.14],[2093,.07,.3,'sine',.12]],fanfare:[[523,0,.12],[659,.11,.12],[784,.22,.12],[1047,.33,.45]]};
 
 // ---------- scene ----------
 const G=document.getElementById('g'),cv=document.getElementById('c'),ctx=cv.getContext('2d');
@@ -588,9 +594,9 @@ function open(title,body,tabs){MP.innerHTML=`<div class="ph"><span>${title}</spa
 function close(){M.classList.remove('on')}
 const tag=r=>`<span class="tag" style="background:${RAR[r].c}">${RAR[r].n}</span>`;
 function catchCard({c,isNew,rec,daily,quest}){
-  MP.innerHTML=`<div class="card"><div>${tag(c.f.r)}</div><img class="${c.f.r==='legendary'||c.f.r==='ultra'?'legend':''}" src="${spr(c.f)}" alt=""><div class="nm">${c.f.n}</div>
+  MP.innerHTML=`<div class="card">${isNew?`<div class="newfish">★ New fish! ★<small>${FISH.filter(f=>S.log[f.i]).length}/${FISH.length} in your Fish log</small></div><div class="conf">${Array.from({length:24},(_,k)=>`<i style="left:${k*4+Math.random()*3}%;background:${['#f2c14e','#c8453a','#4f86a8','#7fb069','#f6f0e0'][k%5]};animation-delay:${(Math.random()*.4).toFixed(2)}s"></i>`).join('')}</div>`:''}<div>${tag(c.f.r)}</div><img class="${c.f.r==='legendary'||c.f.r==='ultra'?'legend':''}" src="${spr(c.f)}" alt=""><div class="nm">${c.f.n}</div>
   <div class="st">${c.kg} kg · worth <span class="coin"></span>${fmt(c.v)}</div><div>${isNew?'<span class="badge">New!</span>':''}${rec?'<span class="badge">Record!</span>':''}${daily?'<span class="badge">Fish of the day ×2!</span>':''}${quest?`<span class="badge">Daily quest done +${DAILY_PAY}</span>`:''}</div>
-  <p>Added to your basket. Sell it to the merchant for coins.</p><button class="wide" data-a="close">Keep fishing</button></div>`;M.classList.add('on');
+  <p>Added to your basket. Sell it to the merchant for coins.</p><button class="wide" data-a="close">Keep fishing</button></div>`;M.classList.add('on');if(isNew){sfx(SFX.fanfare);if(navigator.vibrate)navigator.vibrate([60,40,120])}
 }
 let tab='sell',say='';
 const GREET=['Fresh from the pond? Let me see.','Ah, a fisher! What have you got?','Prices are fair here. Promise.'];
@@ -664,8 +670,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=14;
-const CHANGES=[{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=15;
+const CHANGES=[{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
