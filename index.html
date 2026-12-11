@@ -51,7 +51,7 @@ button:disabled{opacity:.45;cursor:default}
 .panel{background:var(--paper);border:4px solid var(--ink);box-shadow:0 6px 0 var(--wood2);width:100%;max-height:86dvh;display:flex;flex-direction:column}
 .ph{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 6px 6px 12px;background:var(--wood);color:var(--paper);font-size:20px;font-weight:600}
 .ph button{min-height:40px;font-size:15px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 10px 0}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px 0}
 .tabs button{box-shadow:none;background:var(--paper2);padding:4px 2px;font-size:15px}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .pb{overflow:auto;padding:6px 12px 12px;-webkit-overflow-scrolling:touch}
@@ -83,6 +83,12 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 .conf{position:absolute;left:0;right:0;top:0;height:0;pointer-events:none;overflow:visible}
 .conf i{position:absolute;top:0;width:8px;height:8px;animation:fall 1.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(260px) rotate(300deg);opacity:0}}
+.gold{filter:sepia(1) saturate(5) brightness(1.1) drop-shadow(0 0 3px #f2c14e)}
+.goldname{color:#b07a00;text-shadow:0 1px 0 #ffe28a}
+.sws,.picks{display:flex;flex-wrap:wrap;gap:6px}
+.sw{width:44px;padding:0;color:#fff;text-shadow:0 0 3px #000}
+.picks button{font-size:14px}
+.pb button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
 .legend{animation:shine 1.2s infinite alternate}
 @keyframes shine{to{filter:drop-shadow(0 0 6px #ffe28a)}}
 @media (prefers-reduced-motion:reduce){#cast.bite,.legend,.newfish,.conf{animation:none}.conf{display:none}}
@@ -113,20 +119,45 @@ const RODS=[
  {n:'Oak Rod',p:600,rare:.8,size:1.45,bite:.7,bar:.39,c:['#7a4d28','#3a2414'],reel:'#c9c9c9',tip:'#e04a36'},
  {n:'Silverline',p:2000,rare:1.4,size:1.75,bite:.55,bar:.45,c:['#e3eaf0','#7d8c9c'],reel:'#f2c14e',tip:'#7fd3ff'},
  {n:'Moonglass Rod',p:6000,rare:2.4,size:2.1,bite:.4,bar:.52,c:['#c4b4ff','#5a47b8'],reel:'#fff6a8',tip:'#fff6a8',glow:1},
- {n:'Aurora Rod',p:15000,rare:3.4,size:2.5,bite:.3,bar:.6,c:['#8af0d0','#2a6aa0'],reel:'#ffffff',tip:'#b8fff0',glow:1}];
+ {n:'Aurora Rod',p:15000,rare:3.4,size:2.5,bite:.3,bar:.6,c:['#8af0d0','#2a6aa0'],reel:'#ffffff',tip:'#b8fff0',glow:1},
+ {n:'Coral Rod',p:50000,rare:4.1,size:2.8,bite:.28,bar:.62,c:['#ff9a86','#a83a52'],reel:'#ffd8c0',tip:'#ffb0a0',glow:1},
+ {n:'Starfall Rod',p:120000,rare:4.8,size:3.1,bite:.26,bar:.64,c:['#8a9aff','#1c2468'],reel:'#fff6a8',tip:'#ffffff',glow:1},
+ {n:'Dragon Rod',p:250000,rare:5.5,size:3.4,bite:.25,bar:.66,c:['#f2c14e','#8f2e28'],reel:'#e04a36',tip:'#ff8a3a',glow:1}];
 const BAIT=[
  {n:'Bread',p:0,rare:0,bite:1,d:'Free, never runs out'},
  {n:'Worms',p:30,rare:.15,bite:.75,d:'Bites come faster'},
  {n:'Shrimp',p:90,rare:.6,bite:.9,d:'Rarer fish take notice'},
- {n:'Glow Grub',p:200,rare:1,bite:.7,d:'Fast bites and rare fish'}];
-const BOBS=[{n:'Classic',p:0,c:['#e8443a','#fff'],d:'Plain and reliable'},{n:'Sunny',p:250,c:['#f2c14e','#fff'],bite:.97,d:'Bites come 3% faster'},{n:'Mint',p:600,c:['#3fb07a','#f6f0e0'],bar:1.05,d:'Reel bar 5% bigger'},{n:'Plum',p:1200,c:['#a3278f','#ffd8f0'],rare:.15,d:'Rarer fish take notice'},{n:'Moonglow',p:3000,c:['#c4b4ff','#fff6a8'],rare:.1,nrare:.3,d:'Rare fish, and even more at night'}];
+ {n:'Glow Grub',p:200,rare:1,bite:.7,d:'Fast bites and rare fish'},
+ {n:'Golden Fly',p:1500,rare:2,bite:.65,d:'Luxury bait. Much rarer fish'},
+ {n:'Stardust',p:5000,rare:3,bite:.6,d:'The finest bait money can buy'}];
+const BOBS=[{n:'Classic',p:0,c:['#e8443a','#fff'],d:'Plain and reliable'},{n:'Sunny',p:250,c:['#f2c14e','#fff'],bite:.97,d:'Bites come 3% faster'},{n:'Mint',p:600,c:['#3fb07a','#f6f0e0'],bar:1.05,d:'Reel bar 5% bigger'},{n:'Plum',p:1200,c:['#a3278f','#ffd8f0'],rare:.15,d:'Rarer fish take notice'},{n:'Moonglow',p:3000,c:['#c4b4ff','#fff6a8'],rare:.1,nrare:.3,d:'Rare fish, and even more at night'},{n:'Coral',p:20000,c:['#ff7a6a','#ffe0d0'],bar:1.08,d:'Reel bar 8% bigger'},{n:'Comet',p:60000,c:['#2a2a6a','#fff6a8'],rare:.45,d:'The rarest fish come looking'}];
 const bobPerk=(k,d=1)=>BOBS[S.bob][k]||d; // perks are small on purpose: rods and bait still matter more
-const NETS=[{cap:4,p:0},{cap:8,p:300},{cap:15,p:1500}]; // offline catches are deliberately slow and small
+const NETS=[{cap:4,p:0},{cap:8,p:300},{cap:15,p:1500},{cap:25,p:20000}]; // offline catches are deliberately slow and small
 const PONDS=[
  {n:'Willow Pond',p:0,water:['#4a9cb0','#2f7590','#1f5470'],hill:'#3f7246',hill2:'#2c5235',pads:5,reeds:3},
  {n:'Lily Marsh',p:800,water:['#58a083','#3a7d64','#245a4a'],hill:'#5b7a3a',hill2:'#3d5429',pads:11,reeds:6,flowers:1},
  {n:'Moonwell Lake',p:3500,water:['#4677b0','#2c5489','#1b3762'],hill:'#46588a',hill2:'#2d3860',pads:0,reeds:2,mist:1},
- {n:'Frostglass Cove',p:9000,req:5,water:['#8ac8e0','#5a98c0','#2f5f8f'],hill:'#c8dcec',hill2:'#8fa8c8',pads:0,reeds:2,snow:1}];
+ {n:'Frostglass Cove',p:9000,req:5,water:['#8ac8e0','#5a98c0','#2f5f8f'],hill:'#c8dcec',hill2:'#8fa8c8',pads:0,reeds:2,snow:1},
+ {n:'Coral Cove',p:60000,req:6,hard:1.03,water:['#4ac8c0','#2a8aa0','#1a5a7a'],hill:'#d8a868',hill2:'#a8704a',pads:0,reeds:3},
+ {n:'Starfall Deep',p:180000,req:7,hard:1.07,water:['#2a1a50','#221a48','#141038'],hill:'#3a2a5a',hill2:'#221a40',pads:0,reeds:0,space:1},
+ {n:'Lava Caldera',p:350000,req:8,hard:1.1,water:['#ff8a2a','#c8341e','#6a1410'],hill:'#4a2420',hill2:'#2e1614',pads:0,reeds:0,lava:1}];
+// character looks: colours are free, hats are bought; pr = prestige only
+const SKIN=[{c:['#f0c8a0','#d49a74']},{c:['#ffe0c0','#e8b898']},{c:['#c8905a','#a8703e']},{c:['#8a5a3a','#6e442a']}];
+const HAIR=[{c:'#6b3d1e'},{c:'#241a14'},{c:'#e8c060'},{c:'#b8461e'},{c:'#c8c8d0'},{c:'#e86aa8'}];
+const SHIRT=[{c:['#d9643a','#a64526']},{c:['#3f8a6a','#2c6249']},{c:['#4a6ac8','#33489a']},{c:['#a83a8a','#7a2864']},{c:['#f6f0e0','#c8c0b0']},{c:['#3a3440','#241f2a']},{c:['#f2c14e','#c08a1e'],pr:1},{c:['#6a4ae0','#2a1e6a'],pr:1}];
+const PANTS=[{c:['#3f5f8a','#2c4466']},{c:['#6a4a2e','#4a3220']},{c:['#3a3440','#241f2a']},{c:['#4a7a3a','#335628']},{c:['#c8453a','#8f2e28']}];
+// hat rows replace the top five rows of the player sprite
+const HATS=[{n:'Straw hat',p:0},
+ {n:'Bare head',p:0,r:['..............','....kkkkk.....','...khhhhhk....','..khhhhhhhk...','..khhhhhhhk...']},
+ {n:'Red cap',p:600,r:['..............','....kkkkk.....','...krrrrrk....','..krrrrrrrk...','kkkkkkkkkk....']},
+ {n:'Beanie',p:1500,r:['.....kwk......','....kuuuk.....','...kuuuuuk....','..kuuuuuuuk...','..kUUUUUUUk...']},
+ {n:'Flower crown',p:4000,r:['..............','....kkkkk.....','...khhhhhk....','..khhhhhhhk...','..rwrYrwrYr...']},
+ {n:'Golden crown',p:50000,pr:1,r:['..............','..y..y..y.....','..yy.yy.yy....','..yYYrYYYy....','..kkkkkkkk....']},
+ {n:'Wizard hat',p:100000,pr:1,r:['.......kk.....','......kuk.....','.....kuuk.....','....kuYuuk....','.kUUUUUUUUUk..']}];
+const DECOR=[{n:'Flower pot',p:400},{n:'Lantern',p:900},{n:'Barrel',p:1800},{n:'Flag',p:5000},{n:'Fairy lights',p:15000}];
+const PETS=[{n:'No pet'},{n:'Cat',pr:1},{n:'Duck',pr:1},{n:'Frog',pr:1}];
+const RODFX=[{n:'Normal rod'},{n:'Rainbow rod',pr:1}];
+const TRAIL=[{n:'No trail'},{n:'Gold sparkle trail',pr:1,c:'#ffd84a'},{n:'Rose trail',pr:1,c:'#ff7ac0'},{n:'Ice trail',pr:1,c:'#9ae8ff'}];
 // [pond, name, rarity, time (a any / d day / n night), rod needed, kg range, base price, colours, shape]
 const FISH=[
  [0,'Minnow','common','a',0,[.05,.2],4,['#9fb0a8','#e3ebe3','#6d827a'],'s'],
@@ -179,25 +210,59 @@ const FISH=[
  [3,'Winter Pike','uncommon','n',0,[1,4],140,['#4a6a8a','#c0d4e8','#2a3f5a'],'l'],
  [3,'Crystal Eel','rare','n',0,[.5,2],380,['#a8e8f8','#ffffff','#5ab0d8'],'e'],
  [3,'Aurora Salmon','rare','d',0,[1,6],420,['#58e0b0','#e8c8ff','#2a6a9a'],'r'],
- [3,'Northern Lights Koi','legendary','a',5,[2,9],3500,['#78f0c8','#f0e0ff','#c868e8'],'l']
+ [3,'Northern Lights Koi','legendary','a',5,[2,9],3500,['#78f0c8','#f0e0ff','#c868e8'],'l'],
+ [4,'Clownfish','common','a',0,[0.1,0.4],60,['#ff8a3a','#ffffff','#a83a1a'],'r'],
+ [4,'Sand Dab','common','d',0,[0.2,0.9],70,['#d8b878','#f8e8c0','#8a6a3a'],'o'],
+ [4,'Glow Sprat','common','n',0,[0.05,0.2],65,['#4ae0d0','#e0fff8','#1a7a8a'],'s'],
+ [4,'Parrotfish','uncommon','a',0,[1,5],250,['#3ac8a0','#f8a8c8','#2a6a9a'],'r'],
+ [4,'Seahorse','uncommon','d',0,[0.1,0.3],280,['#f2c14e','#fff0b8','#c0701c'],'t'],
+ [4,'Moray','uncommon','n',0,[2,8],300,['#5a7a3a','#d8e890','#2e4422'],'e'],
+ [4,'Lionfish','rare','d',0,[0.5,2],800,['#c8453a','#f8e8d8','#7a1e16'],'r'],
+ [4,'Manta','rare','n',0,[5,20],900,['#2a3a5a','#c8d8f0','#141c30'],'l'],
+ [4,'Sunken Crown Fish','legendary','a',7,[4,15],7000,['#f2c14e','#fff6a8','#c8453a'],'l'],
+ [5,'Dust Minnow','common','a',0,[0.05,0.2],100,['#8a8ab8','#e0e0ff','#4a4a7a'],'s'],
+ [5,'Sundown Sprat','common','d',0,[0.1,0.4],115,['#e07a5a','#ffd8a8','#8f4430'],'t'],
+ [5,'Void Guppy','common','n',0,[0.05,0.2],110,['#3a2a6a','#b8a8ff','#1a1038'],'s'],
+ [5,'Nebula Carp','uncommon','a',0,[1,6],420,['#a85ac8','#f8d0ff','#4a2a8a'],'r'],
+ [5,'Orbit Eel','uncommon','d',0,[1,4],460,['#4a8ae0','#d8e8ff','#2a3a8a'],'e'],
+ [5,'Pulsar Pike','uncommon','n',0,[2,9],500,['#e0e8ff','#ffffff','#6a5ab8'],'l'],
+ [5,'Meteor Bass','rare','d',0,[2,8],1400,['#8f4430','#ff9a3a','#3a2418'],'l'],
+ [5,'Eclipse Ray','rare','n',0,[5,18],1500,['#1a1038','#f2c14e','#c8453a'],'o'],
+ [5,'Galaxy Leviathan','legendary','a',8,[20,80],12000,['#5a47b8','#c4b4ff','#fff6a8'],'l'],
+ [4,'Darren','ultra','d',6,[3,9],20000,['#4a8ae0','#e8f0ff','#1f3a7a'],'l'],
+ [5,'Ashley','ultra','n',7,[3,9],30000,['#ff8ac0','#fff0f6','#a82a6a'],'l'],
+ [6,'Cinder Fry','common','a',0,[0.05,0.2],130,['#ff9a3a','#ffe0a0','#8f2e1a'],'s'],
+ [6,'Ash Guppy','common','d',0,[0.1,0.4],140,['#8a8078','#d8d0c8','#4a403a'],'t'],
+ [6,'Coal Chub','common','n',0,[0.2,0.9],135,['#3a3230','#ff7a3a','#1a1412'],'o'],
+ [6,'Magma Carp','uncommon','a',0,[1,6],530,['#e8481e','#ffd24a','#7a1a0a'],'r'],
+ [6,'Obsidian Eel','uncommon','d',0,[1,5],580,['#241a2a','#8a6aa0','#100a14'],'e'],
+ [6,'Basalt Bass','uncommon','n',0,[2,8],610,['#5a4a48','#e8642a','#2a201e'],'l'],
+ [6,'Flare Ray','rare','d',0,[4,15],1800,['#ffb02a','#fff0a8','#c8341e'],'o'],
+ [6,'Smoulder Koi','rare','n',0,[2,7],1950,['#c8341e','#ffe8c0','#2a1410'],'l'],
+ [6,'Phoenix Fish','legendary','a',8,[10,50],17000,['#ff6a1e','#fff6a8','#e8281e'],'l']
 ].map(([pond,n,r,t,rod,kg,p,col,sh],i)=>({i,pond,n,r,t,rod,kg,p,col,sh}));
 const TIME={a:'Any time',d:'Daytime',n:'Night'};
 
 // ---------- save ----------
 const KEY='cosyPond2'; // new key: the fish list changed, so v1 saves don't carry over
-const DEF=()=>({coins:0,rod:0,bait:0,baits:[0,0,0,0],net:0,pond:0,ponds:[1,0,0],log:{},basket:[],music:true,seen:Date.now(),bob:0,bobs:[1,0,0,0,0],day:{d:'',n:0,done:0}});
+const DEF=()=>({coins:0,rod:0,bait:0,baits:BAIT.map(()=>0),net:0,pond:0,pr:0,ponds:PONDS.map((_,i)=>i?0:1),log:{},basket:[],music:true,seen:Date.now(),gold:{},look:{skin:0,hair:0,shirt:0,pants:0,hat:0,pet:0,rodfx:0,trail:0},hats:HATS.map((_,i)=>i?0:1),decor:DECOR.map(()=>0),bob:0,bobs:BOBS.map((_,i)=>i?0:1),day:{d:'',n:0,done:0}});
 let S=DEF();
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(DEF(),v)}catch(e){}
 const clampI=(v,lo,hi)=>Number.isInteger(v)?Math.min(hi,Math.max(lo,v)):lo;
 S.coins=Number.isFinite(S.coins)&&S.coins>=0?Math.floor(S.coins):0;
-S.rod=clampI(S.rod,0,5);S.net=clampI(S.net,0,2);S.pond=clampI(S.pond,0,3);S.bait=clampI(S.bait,0,3);
-if(!Array.isArray(S.baits)||S.baits.length!==4)S.baits=[0,0,0,0];
-if(!Array.isArray(S.bobs)||S.bobs.length!==5)S.bobs=[1,0,0,0,0];S.bob=clampI(S.bob,0,4);if(!S.bobs[S.bob])S.bob=0;
+S.rod=clampI(S.rod,0,RODS.length-1);S.net=clampI(S.net,0,NETS.length-1);S.pond=clampI(S.pond,0,PONDS.length-1);S.bait=clampI(S.bait,0,BAIT.length-1);S.pr=clampI(S.pr,0,99);
+const fit0=(a,list)=>list.map((_,i)=>(Array.isArray(a)&&a[i])||0);
+S.baits=fit0(S.baits,BAIT);
+S.bobs=fit0(S.bobs,BOBS);S.bobs[0]=1;S.bob=clampI(S.bob,0,BOBS.length-1);if(!S.bobs[S.bob])S.bob=0;
 if(!S.day||typeof S.day!=='object')S.day={d:'',n:0,done:0};
 S.baits=S.baits.map(n=>Number.isInteger(n)&&n>0?n:0);
-if(!Array.isArray(S.ponds))S.ponds=[1,0,0,0];while(S.ponds.length<4)S.ponds.push(0);S.ponds=S.ponds.slice(0,4);
+S.ponds=fit0(S.ponds,PONDS);S.ponds[0]=1;
 if(!S.ponds[S.pond])S.pond=0;
 if(!S.log||typeof S.log!=='object')S.log={};
+if(!S.gold||typeof S.gold!=='object')S.gold={};
+S.hats=fit0(S.hats,HATS);S.hats[0]=S.hats[1]=1;S.decor=fit0(S.decor,DECOR);
+const LOOKS={skin:SKIN,hair:HAIR,shirt:SHIRT,pants:PANTS,hat:HATS,pet:PETS,rodfx:RODFX,trail:TRAIL};
+S.look=Object.fromEntries(Object.entries(LOOKS).map(([k,l])=>[k,clampI((S.look||{})[k],0,l.length-1)]));
 S.basket=(Array.isArray(S.basket)?S.basket:[]).filter(b=>b&&Number.isInteger(b.i)&&b.i>=0&&b.i<FISH.length&&Number.isFinite(b.kg)&&Number.isFinite(b.v)).slice(0,500);
 S.music=S.music!==false;
 if(!Number.isFinite(S.seen))S.seen=Date.now();
@@ -223,19 +288,24 @@ function roll(pond,rod,bait,night,rnd=Math.random,off=false){ // off = caught by
   while(k<ws.length-1&&x>=ws[k])x-=ws[k++];
   const pool=ok.filter(f=>f.r===tiers[k]),f=pool[Math.floor(rnd()*pool.length)];
   const kg=+(f.kg[0]+(f.kg[1]-f.kg[0])*rnd()**(1/RODS[rod].size)).toFixed(2);
-  return {f,kg,v:Math.max(1,Math.round(f.p*(.6+.4*kg/((f.kg[0]+f.kg[1])/2))))};
+  const gold=!off&&S.pr>0&&rnd()<GOLD_CHANCE;
+  return {f,kg,gold,v:Math.max(1,Math.round(f.p*(S.pr?PRESTIGE_PAY:1)*(gold?GOLD_VALUE:1)*(.6+.4*kg/((f.kg[0]+f.kg[1])/2))))};
 }
 // A catch goes into the basket and the log. Coins only come from selling to the merchant.
 // ---------- daily fish and daily quest ----------
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const DAILY_GOAL=5,DAILY_PAY=120;
-function dailyFish(){let s=0;for(const ch of today())s=(s*31+ch.charCodeAt(0))%100003;const pool=FISH.filter(f=>f.r!=='ultra'&&f.r!=='legendary');return pool[s%pool.length]}
+const PRESTIGE_ROD=5,PRESTIGE_PAY=1.5,PRESTIGE_PRICE=2,GOLD_CHANCE=.04,GOLD_VALUE=3;
+const price=p=>S.pr?p*PRESTIGE_PRICE:p; // every shop label, check and charge goes through this
+// the new ponds stay out so fish of the day is usually somewhere players can reach
+function dailyFish(){let s=0;for(const ch of today())s=(s*31+ch.charCodeAt(0))%100003;const pool=FISH.filter(f=>f.pond<4&&f.r!=='ultra'&&f.r!=='legendary');return pool[s%pool.length]}
 function dayState(){if(S.day.d!==today())S.day={d:today(),n:0,done:0};return S.day}
 function add(c,off=false){ // off = keep-net catch: doesn't count for the daily fish or quest
   if(!off){const D=dayState();
     if(c.f.i===dailyFish().i){c.v*=2;c.daily=true}
     D.n++;if(D.n>=DAILY_GOAL&&!D.done){D.done=1;S.coins+=DAILY_PAY;c.quest=true}}
-  S.basket.push({i:c.f.i,kg:c.kg,v:c.v});
+  S.basket.push({i:c.f.i,kg:c.kg,v:c.v,g:c.gold?1:0});
+  if(c.gold)S.gold[c.f.i]=(S.gold[c.f.i]||0)+1; // kept apart from S.log, which ranks the leaderboard
   const L=S.log[c.f.i]||(S.log[c.f.i]={n:0,best:0});
   const res={isNew:L.n===0,rec:L.n>0&&c.kg>L.best,daily:c.daily,quest:c.quest};
   L.n++;L.best=Math.max(L.best,c.kg);return res;
@@ -253,7 +323,7 @@ function idle(now){
 const HARD=1.1; // gain/1.1 and loss*1.1 together make the fight about 1.2x harder
 // Hold-to-reel fight. Positions run 0 (bottom) to 1 (top) along the track.
 function fightNew(c,rod){
-  const d=RAR[c.f.r].d*(1+(c.f.i%3)*.06);
+  const d=RAR[c.f.r].d*(1+(c.f.i%3)*.06)*(PONDS[c.f.pond].hard||1);
   return {c,d,bar:0,bv:0,fish:.5,tgt:.5,tt:.6,prog:.3,grace:.6,inn:true,dash:false,size:RODS[rod].bar*bobPerk('bar'),vmax:.22+.25*d};
 }
 function fightStep(F,dt,h){ // h = direction the player is pressing
@@ -287,6 +357,8 @@ const SH={s:[5,3],r:[7,4],l:[9,3],e:[10,2],t:[7,2],o:[5,4]},SPR={};
 const rowsAcc=(rows,pal)=>rows.flatMap(([y,x0,s])=>[...s].map((ch,i)=>pal[ch]?[x0+i,y,pal[ch]]:null).filter(Boolean));
 const ACC={Rodrigue:rowsAcc([[0,6,'kkkk'],[1,5,'kYYYYk'],[2,3,'kyyyyyyyyk']],{k:'#2a1e16',Y:'#f2d27a',y:'#c9962e'}),
  Chris:rowsAcc([[5,3,'kkkkkk']],{k:'#2a1e16'}),
+ Darren:rowsAcc([[1,5,'rrrr'],[2,4,'rrrrrrrr']],{r:'#c8453a'}),
+ Ashley:rowsAcc([[0,5,'pp.pp'],[1,5,'ppPpp'],[2,5,'pp.pp']],{p:'#ff5aa8',P:'#fff0f6'}),
  Elicia:rowsAcc([[0,5,'Y.Y.Y'],[1,5,'YYYYY'],[2,5,'yyyyy']],{Y:'#f2c14e',y:'#c9962e'})};
 function spr(f,sil){
   const key=f.i+(sil?'s':'');if(SPR[key])return SPR[key];
@@ -309,7 +381,7 @@ function spr(f,sil){
 // characters, drawn from text maps
 const PAL={k:'#2a1e16',Y:'#f2d27a',y:'#c9962e',s:'#f0c8a0',S:'#d49a74',h:'#6b3d1e',e:'#2a1e16',b:'#d9643a',B:'#a64526',p:'#3f5f8a',P:'#2c4466',n:'#4a2d1a',w:'#f6f0e0',r:'#c8453a',R:'#8f2e28',u:'#3f6fb0',U:'#2c4f84'};
 function art(rows){const w=Math.max(...rows.map(r=>r.length)),c=document.createElement('canvas');c.width=w;c.height=rows.length;const x=c.getContext('2d');rows.forEach((r,y)=>[...r].forEach((ch,i)=>{if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i,y,1,1)}}));return c}
-const PLR=art([
+const PLR_ROWS=([
 "....kkkkk.....",
 "...kYYYYYk....",
 "..kYYYYYYYk...",
@@ -333,6 +405,7 @@ const PLR=art([
 "..kPPk..kPPk..",
 ".knnnk..knnnk.",
 ".kkkkk..kkkkk."]);
+let PLR;
 const MER=art([
 "....kkkkkkk.....",
 "...krrrrrrrk....",
@@ -360,11 +433,32 @@ function tinted(name,c,L){
     if(q){x.globalCompositeOperation='source-atop';x.fillStyle=`rgba(${NIGHT},${q/6*.7})`;x.fillRect(0,0,t.width,t.height)}TINT[k]=t}
   return TINT[k];
 }
-function drawRod(x,x0,y0,x1,y1,tier,t){
+function dress(){
+  const L=S.look,[s,S2]=SKIN[L.skin].c,[b,B]=SHIRT[L.shirt].c,[p,P]=PANTS[L.pants].c,old={...PAL};
+  Object.assign(PAL,{s,S:S2,h:HAIR[L.hair].c,b,B,p,P});
+  const h=HATS[L.hat].r;PLR=art(h?h.concat(PLR_ROWS.slice(5)):PLR_ROWS);
+  Object.assign(PAL,old);for(const k in TINT)delete TINT[k]; // night-tinted copies are cached
+}
+const PET_ART=[null,
+ [[".k...k....",".kk.kk....",".kooook..k",".koeoek..k",".kooook.kk","..kooookk.","..kooook..","..kk..kk.."],{k:'#2a1e16',o:'#e89a4a',e:'#2a1e16'}],
+ [["..kkk.....","..kyeyoo..","..kyyyk...","...kyk....",".kkyyykkk.",".kyyyyyyk.","..kyyyyk..","...o..o..."],{k:'#2a1e16',y:'#ffe05a',o:'#ef8a2a',e:'#2a1e16'}],
+ [["..........",".ww..ww...",".we..ew...","kggggggk..","kgGGGGgk..",".kggggk...","kgk..kgk..","kk....kk.."],{k:'#2a1e16',g:'#6ab84a',G:'#a8d878',w:'#fff',e:'#2a1e16'}]];
+const PET_IMG=[];
+const petImg=i=>PET_IMG[i]||(PET_IMG[i]=(([rows,pal])=>{const c=document.createElement('canvas');c.width=10;c.height=rows.length;const x=c.getContext('2d');rows.forEach((r,y)=>[...r].forEach((ch,j)=>{if(pal[ch]){x.fillStyle=pal[ch];x.fillRect(j,y,1,1)}}));return c})(PET_ART[i]));
+// bought decorations, standing on the dock between the stall and you, and to your right
+function drawDecor(L,fy,t){
+  const r=(c,x,y,w,h)=>{ctx.fillStyle=shade(c,L);ctx.fillRect(x,y,w,h)},D=S.decor;
+  if(D[0]){const x=67;r('#a8542e',x,fy-4,6,4);r('#8a3e1e',x-1,fy-5,8,1);r('#4f8f3a',x+1,fy-9,1,4);r('#4f8f3a',x+4,fy-8,1,3);r('#ff7ac0',x,fy-11,3,2);r('#ffe05a',x+4,fy-10,3,2)}
+  if(D[1]){const x=77;r('#2a1e16',x+2,fy-18,1,18);r('#2a1e16',x,fy-24,5,7);ctx.fillStyle=`rgba(255,226,138,${(1.1-L)*.25})`;ctx.fillRect(x-4,fy-28,13,15);ctx.fillStyle='#ffe28a';ctx.fillRect(x+1,fy-23,3,5)}
+  if(D[2]){const x=W-12;r('#8a5a36',x,fy-9,9,9);r('#4a2d1a',x,fy-7,9,1);r('#4a2d1a',x,fy-3,9,1);r('#a8743f',x+1,fy-10,7,1)}
+  if(D[3]){const x=W-3,w=Math.round(Math.sin(t*3));r('#4a2d1a',x,fy-34,1,34);r('#c8453a',x-11,fy-34+w,11,4);r('#f2c14e',x-9,fy-30+w,9,3)}
+  if(D[4])for(let x=2,i=0;x<W;x+=7,i++){const y=fy+1+(i%2);r('#2a1e16',x-3,fy,7,1);ctx.fillStyle=['#ff7a6a','#ffe05a','#7ad8ff','#9af08a'][(i+Math.floor(t*2))%4];ctx.fillRect(x,y,2,2)}
+}
+function drawRod(x,x0,y0,x1,y1,tier,t,fx){
   const R=RODS[tier],n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
   for(let i=0;i<=n;i++){
     const px=Math.round(x0+(x1-x0)*i/n),py=Math.round(y0+(y1-y0)*i/n);
-    x.fillStyle=i<n*.25?R.c[1]:R.c[0];x.fillRect(px,py,i<n*.5?2:1,i<n*.5?2:1);
+    x.fillStyle=fx?`hsl(${(i*14-t*90)%360+360},85%,62%)`:i<n*.25?R.c[1]:R.c[0];x.fillRect(px,py,i<n*.5?2:1,i<n*.5?2:1);
   }
   if(tier===3){const i=Math.floor((t*8)%n);x.fillStyle='#fff';x.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),1,1)}
   if(R.reel){const rx=Math.round(x0+(x1-x0)*.18),ry=Math.round(y0+(y1-y0)*.18)+2;x.fillStyle=R.c[1];x.fillRect(rx-1,ry-1,3,3);x.fillStyle=R.reel;x.fillRect(rx,ry,1,1)}
@@ -379,10 +473,12 @@ const BAIT_ART=[
  [["...kkkkkkkk...","..kyyyyyyyyk..",".kyyyyyyyyyyk.","kyyYYYYYYYYyyk","kyYYYYYYYYYYyk","kyYYYwwYYYYYyk","kyYYYYYYYYwYyk","kyYYYYYYYYYYyk",".kyYYYYYYYYyk.","..kkkkkkkkkk.."],{k:'#2a1e16',y:'#c9962e',Y:'#f2d27a',w:'#fff3c4'}],
  [["..kkk.....kkk......",".kppPk...kppPk..kk..","kppkkPk.kPpkkpkkppk.","kek..kpkkpk..kppPpk.",".kk...kkk....kkkkk.."],{k:'#2a1e16',p:'#e8a0a0',P:'#c9707a',e:'#2a1e16'}],
  [["....kkkkkk....","..kkooooookk..",".kooOOoooookk.",".kooOkkkkook..",".kook....kook.","..kk.....kOok.","........kOook.","......kkoOook.","....kkoOook...","..kkoooOok....",".kooOOok......","..kkkkk......."],{k:'#2a1e16',o:'#ef8a4a',O:'#c9582a'}],
- [["...LLLLLLLLLLLL...","..LkkkkkkkkkkkkL..",".LkgggGgggGgggkL..",".LkgGgggGgggGgekL.",".LkgggGgggGgggkL..","..LkkkkkkkkkkkkL..","...LLLLLLLLLLLL..."],{k:'#2a1e16',g:'#c8f070',G:'#7fc040',e:'#2a1e16',L:'rgba(255,246,168,.5)'}]];
+ [["...LLLLLLLLLLLL...","..LkkkkkkkkkkkkL..",".LkgggGgggGgggkL..",".LkgGgggGgggGgekL.",".LkgggGgggGgggkL..","..LkkkkkkkkkkkkL..","...LLLLLLLLLLLL..."],{k:'#2a1e16',g:'#c8f070',G:'#7fc040',e:'#2a1e16',L:'rgba(255,246,168,.5)'}],
+ [["....kk....kk....","...kwwk..kwwk...","....kwwkkwwk....",".....kkyykk.....","....kyyyyyyk....",".....kyyyyk.....","......kkkk......"],{k:'#2a1e16',y:'#f2c14e',w:'#fff6e0'}],
+ [["......y......",".y....y....y.","..y..yyy..y..",".....yWy.....","yyyyyWWWyyyyy",".....yWy.....","..y..yyy..y..",".y....y....y.","......y......"],{y:'#8a7ae0',W:'#fff6a8'}]];
 const baitImg=i=>ico('bait'+i,...BAIT_ART[i]);
 const bobImg=i=>{const [a,b]=BOBS[i].c;return ico('bob'+i,["....k....","...kkk...","..kaaak..",".kaaaaak.","kaaaaaaak","kbbbbbbbk","kbbbbbbbk",".kbbbbbk.","..kbbbk..","...kkk...","wwwwwwwww"],{k:'#2a1e16',a,b,w:'rgba(255,255,255,.6)'})};
-const netImg=i=>ico('net'+i,["kkkkkkkkkkkkkk","kwwkwwkwwkwwkk","kwkwwkwwkwwkwk",".kwwkwwkwwkwk.",".kwkwwkwwkwwk.","..kwwkwwkwwk..","..kwkwwkwwkk..","...kkwkwkkk...","....kkkkkk...."],{k:'#2a1e16',w:['#d8c39a','#cfe0f0','#f2c14e'][i]});
+const netImg=i=>ico('net'+i,["kkkkkkkkkkkkkk","kwwkwwkwwkwwkk","kwkwwkwwkwwkwk",".kwwkwwkwwkwk.",".kwkwwkwwkwwk.","..kwwkwwkwwk..","..kwkwwkwwkk..","...kkwkwkkk...","....kkkkkk...."],{k:'#2a1e16',w:['#d8c39a','#cfe0f0','#f2c14e','#c4b4ff'][i]});
 
 // ---------- sound ----------
 let AC=null,bus=null,step=0,nextT=0;
@@ -438,12 +534,43 @@ function fit(){
   W=Math.ceil(r.width/sc);H=Math.ceil(r.height/sc);cv.width=W;cv.height=H;
   cv.style.width=W*sc+'px';cv.style.height=H*sc+'px';build();
 }
+// one still picture per pond: sky = behind the hills, land = standing on the horizon (kept to the edges)
+function scenery(i){
+  const mk=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c},sky=mk(),land=mk(),R=rng(i*131+5);
+  let g=sky.getContext('2d');
+  const r=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+  const disc=(c,cx,cy,rad)=>{for(let y=-rad;y<=rad;y++){const w=Math.round(Math.sqrt(rad*rad-y*y));r(c,cx-w,cy+y,w*2+1,1)}};
+  if(i===2){disc('rgba(230,235,255,.18)',W*.5,hz*.5,30);disc('#e8ecff',W*.5,hz*.5,24);disc('#c8cee8',W*.5-8,hz*.5-6,5);disc('#c8cee8',W*.5+9,hz*.5+7,4);disc('#c8cee8',W*.5+4,hz*.5-12,2)}
+  if(i===3)for(let x=0;x<W;x++)['rgba(120,255,190,.34)','rgba(140,200,255,.24)','rgba(210,140,255,.18)'].forEach((c,k)=>{const y=hz*.18+k*11+Math.sin(x*.07+k*2)*9;r(c,x,y,1,13+Math.sin(x*.23+k)*6)});
+  if(i===5){for(let k=0;k<110;k++)r(R()<.15?'#ffe9a8':'#cfd4ff',R()*W,R()*H*.8,1,1);
+    disc('#c86a4a',W*.76,hz*.42,15);disc('#e89a6a',W*.76-4,hz*.42-4,6);for(let x=-26;x<=26;x++)r('#f2d27a',W*.76+x,hz*.42+x*.22+(Math.abs(x)<15&&x<0?-30:2),1,1+(Math.abs(x)>15));
+    disc('#5ab8c8',W*.2,hz*.7,7);disc('#9a8ac8',W*.45,hz*.22,3);
+    for(let k=0;k<26;k++)disc(['rgba(168,90,200,.10)','rgba(74,138,224,.10)','rgba(255,122,192,.07)'][k%3],R()*W,hz+R()*(H-hz),5+R()*14|0)}
+  if(i===6){for(let y=0;y<30;y++)r('#2a1210',W*.5-12-y*1.5,hz-30+y,24+y*3,1);r('#ff8a2a',W*.5-11,hz-31,22,2);
+    for(let k=0;k<4;k++){let x=W*.5-8+k*5;for(let y=hz-29;y<hz-6;y++){x+=(R()-.5)*3+(k-1.5)*.5;r('#e8481e',x,y,2,1)}}
+    for(let k=0;k<12;k++)disc('rgba(90,70,75,.35)',W*.5+Math.sin(k)*9+k,hz-36-k*5,4+k*.5|0)}
+  g=land.getContext('2d');
+  if(i===0)for(const [x,h] of [[9,46],[W-11,54]]){r('#5e3b1e',x-2,hz-h+10,5,h-6);disc('#5a8a3a',x,hz-h+8,11);disc('#6a9a44',x-3,hz-h+5,7);
+    for(let k=-14;k<=14;k+=2){const top=hz-h+8+Math.abs(k)*.4,len=22+R()*22;r(k%4?'#7aac4e':'#5a8a3a',x+k,top,1,Math.min(len,hz+8-top))}}
+  if(i===1){for(let k=0;k<44;k++){const x=k%2?R()*26:W-R()*26,h=10+R()*20;r('#6a8a3a',x,hz+5-h,1,h);r('#7a4a22',x-1,hz+3-h,3,6)}
+    for(const [x,y] of [[12,hz+18],[W-14,hz+24],[W-30,hz+10]]){r('#4f8f3a',x-9,y+3,19,3);for(const [dx,dy] of [[-6,0],[-3,-3],[0,-5],[3,-3],[6,0]])disc('#ff9ac0',x+dx,y+dy,3);disc('#ffe05a',x,y,2)}}
+  if(i===2)for(const [x,h] of [[5,30],[17,18],[W-8,36],[W-22,12]]){r('#8a90b0',x-3,hz+3-h,7,h);r('#aab0d0',x-3,hz+3-h,2,h);r('#8a90b0',x-5,hz+1-h,11,3);r('#5a6088',x,hz+8-h,1,h*.4)}
+  if(i===3)for(const [x,h,w] of [[14,26,16],[2,14,9],[W-16,34,18],[W-34,12,8]])for(let y=0;y<h;y++){const half=w*(y+2)/(h+2);r('#e8f6ff',x-half,hz+4-h+y,half,1);r('#9ac8e8',x,hz+4-h+y,half,1)}
+  if(i===4){r('#f0d8a0',0,hz-2,34,6);r('#f0d8a0',W-34,hz-2,34,6);
+    for(const [x,h,d] of [[12,44,1],[24,30,1],[W-13,50,-1]]){let px=x;for(let y=0;y<h;y++){px=x+d*Math.pow(y/h,2)*9;r(y%4?'#a8743f':'#7a4d28',px,hz-y,3,1)}
+      for(const a of [-2.9,-2.3,-1.6,-.9,-.2])for(let k=0;k<17;k++)r(k%3?'#3fa05a':'#6ac870',px+1+Math.cos(a)*k,hz-h+Math.sin(a)*k+k*k*.045,2,2);disc('#6a4a2e',px,hz-h+3,2);disc('#6a4a2e',px+4,hz-h+3,2)}}
+  if(i===5)for(const [x,y,rad] of [[10,hz+12,6],[W-12,hz+4,9],[W-28,hz+30,3]]){disc('#6a5a7a',x,y,rad);disc('#8a7a9a',x-2,y-2,rad>>1)}
+  if(i===6)for(const [x,h] of [[8,38],[20,18],[W-10,46],[W-24,22]])for(let y=0;y<h;y++){r('#2a1a1c',x-y*.22,hz+6-h+y,1+y*.44,1);if(y%9===4)r('#e8481e',x,hz+6-h+y,1,3)}
+  return {sky,land};
+}
 function build(){
   const P=PONDS[S.pond],R=rng(S.pond*97+7);hz=Math.round(H*.34);
   // keep the merchant and fisherman above the button panel, however tall the phone is
   const bp=document.querySelector('.bot'),botH=bp?bp.getBoundingClientRect().height/sc:H*.2;dk=Math.round(Math.min(H*.8,H-botH-5));
   const wy=()=>hz+6+Math.round(R()*(dk-hz-14));
+  for(const k in TINT)if(/^(land|sky)/.test(k))delete TINT[k];
   scene={
+    ...scenery(S.pond),
     far:Array.from({length:W},(_,x)=>Math.round(10+6*Math.sin(x*.045+S.pond)+3*Math.sin(x*.13))),
     near:Array.from({length:W},(_,x)=>Math.max(2,Math.round(5+4*Math.sin(x*.09+S.pond*2)+3*Math.abs(Math.sin(x*.31+S.pond))))),
     stars:Array.from({length:40},()=>({x:R()*W|0,y:R()*(hz-14)|0,f:1+R()*3,p:R()*6})),
@@ -476,30 +603,38 @@ function drawFight(){
   ctx.fillStyle=F.prog>.66?'#8ee06a':F.prog>.33?'#f2c14e':'#e8643c';ctx.fillRect(x0+14,yb-ph,7,ph);
 }
 function frame(ms){
-  const now=Date.now(),t=ms/1000*slow,h=hourAt(now),[top,bot,L]=sky(h),P=PONDS[S.pond],Z=scene;
+  const now=Date.now(),t=ms/1000*slow,h=hourAt(now),[top0,bot0,L0]=sky(h),P=PONDS[S.pond],Z=scene;
   const dt=Math.min(.05,(ms-(frame.l||ms))/1000);frame.l=ms;
+  const fix=P.space||P.lava; // space and the volcano look the same day and night
+  const L=fix?1:L0;
+  const top=P.space?[8,6,30]:P.lava?[40,8,12]:top0,bot=P.space?[42,26,80]:P.lava?[150,50,30]:bot0;
   for(let y=0;y<hz;y+=2){ctx.fillStyle=rgb(lerp(top,bot,y/hz));ctx.fillRect(0,y,W,2)}
   if(L<.85)for(const s of Z.stars){ctx.fillStyle=`rgba(255,250,220,${(.85-L)*1.6*(.5+.5*Math.sin(t*s.f+s.p))})`;ctx.fillRect(s.x,s.y,1,1)}
   const day=h>=6&&h<20.4,p=day?(h-6)/14.4:((h-20.4+24)%24)/9.6;
   const bx=Math.round(W*(.1+.8*p)),by=Math.round(hz-8-Math.sin(p*Math.PI)*hz*.55),rr=day?5:4;
+  if(!fix){
   ctx.fillStyle=day?'rgba(255,226,138,.25)':'rgba(230,235,255,.15)';ctx.fillRect(bx-rr-2,by-rr+1,rr*2+5,rr*2-1);ctx.fillRect(bx-rr+1,by-rr-2,rr*2-1,rr*2+5);
   ctx.fillStyle=day?'#ffe28a':'#eef0ff';ctx.fillRect(bx-rr,by-rr+2,rr*2+1,rr*2-3);ctx.fillRect(bx-rr+2,by-rr,rr*2-3,rr*2+1);ctx.fillRect(bx-rr+1,by-rr+1,rr*2-1,rr*2-1);
   if(!day){ctx.fillStyle='#c9cde2';ctx.fillRect(bx-2,by-1,2,2);ctx.fillRect(bx+1,by+2,1,1)}
-  if(L>.6){ctx.fillStyle=`rgba(255,255,255,${(L-.6)*1.8})`;for(const c of Z.clouds){const x=Math.round((c.x+t*c.v)%(W+40))-20;ctx.fillRect(x,c.y,c.w,3);ctx.fillRect(x+3,c.y-2,c.w-8,2);ctx.fillRect(x+c.w*.4|0,c.y-4,6,2)}}
-  ctx.fillStyle=shade(P.hill2,L);for(let x=0;x<W;x++)ctx.fillRect(x,hz-Z.far[x],1,Z.far[x]);
-  ctx.fillStyle=shade(P.hill,L);for(let x=0;x<W;x++)ctx.fillRect(x,hz-Z.near[x],1,Z.near[x]);
+  }
+  ctx.drawImage(Z.sky,0,0,W,hz,0,0,W,hz);
+  if(L>.6&&!fix){ctx.fillStyle=`rgba(255,255,255,${(L-.6)*1.8})`;for(const c of Z.clouds){const x=Math.round((c.x+t*c.v)%(W+40))-20;ctx.fillRect(x,c.y,c.w,3);ctx.fillRect(x+3,c.y-2,c.w-8,2);ctx.fillRect(x+c.w*.4|0,c.y-4,6,2)}}
+  if(!P.space){ctx.fillStyle=shade(P.hill2,L);for(let x=0;x<W;x++)ctx.fillRect(x,hz-Z.far[x],1,Z.far[x]);
+  ctx.fillStyle=shade(P.hill,L);for(let x=0;x<W;x++)ctx.fillRect(x,hz-Z.near[x],1,Z.near[x])}
   const wa=P.water.map(hx);
   for(let y=hz;y<H;y+=2){const k=(y-hz)/(H-hz),c=k<.5?lerp(wa[0],wa[1],k*2):lerp(wa[1],wa[2],k*2-1);ctx.fillStyle=rgb(lerp(c,NIGHT,Math.min(1,(1-L)*1.25)));ctx.fillRect(0,y,W,2)}
-  ctx.fillStyle=shade(P.hill,L*.7);for(let x=0;x<W;x++){const r=Math.round(Z.near[x]*.5+Math.sin(t*2+x*.3)*.5);if(r>0)ctx.fillRect(x,hz,1,r)}
-  for(let y=hz+3;y<dk;y+=3){const a=.55*(1-(y-hz)/(dk-hz)),w=2+((y*7+Math.floor(t*6))%5);ctx.fillStyle=day?`rgba(255,226,138,${a})`:`rgba(230,235,255,${a*.7})`;ctx.fillRect(Math.round(bx-w/2+Math.sin(t*2+y)),y,w,1)}
-  ctx.fillStyle=L>.6?'rgba(255,255,255,.32)':'rgba(205,215,255,.22)';
+  if(P.space)ctx.drawImage(Z.sky,0,hz,W,H-hz,0,hz,W,H-hz);
+  ctx.fillStyle=shade(P.hill,L*.7);if(!P.space)for(let x=0;x<W;x++){const r=Math.round(Z.near[x]*.5+Math.sin(t*2+x*.3)*.5);if(r>0)ctx.fillRect(x,hz,1,r)}
+  for(let y=hz+3;y<dk&&!fix;y+=3){const a=.55*(1-(y-hz)/(dk-hz)),w=2+((y*7+Math.floor(t*6))%5);ctx.fillStyle=day?`rgba(255,226,138,${a})`:`rgba(230,235,255,${a*.7})`;ctx.fillRect(Math.round(bx-w/2+Math.sin(t*2+y)),y,w,1)}
+  ctx.fillStyle=P.lava?'rgba(255,224,90,.6)':L>.6&&!P.space?'rgba(255,255,255,.32)':'rgba(205,215,255,.22)';
   for(const s of Z.shim){const span=W+12,x=Math.round((((s.x+t*s.v)%span)+span)%span)-6;ctx.fillRect(x,s.y+Math.round(Math.sin(t*1.5+s.p)),Math.max(1,s.l+Math.round(Math.sin(t*2+s.p)*1.5)),1)}
   ctx.fillStyle='rgba(5,15,35,.2)';for(const s of Z.shadows){const x=Math.round(W/2+Math.sin(t*s.v+s.p)*W*.4),y=Math.round(s.y+Math.sin(t*s.v*.7)*5);ctx.fillRect(x-4,y,9,2);ctx.fillRect(x-2,y-1,5,4);ctx.fillRect(x+5,y-1,2,4)}
   if(P.mist){ctx.fillStyle=`rgba(220,230,255,${.08+.06*(1-L)})`;for(let i=0;i<3;i++){const x=Math.round(((t*(2+i)+i*70)%(W+80))-80);ctx.fillRect(x,hz+2+i*7,70+i*10,4)}}
+  ctx.drawImage(tinted('land'+S.pond,Z.land,L),0,0);
   for(const d of Z.pads){const y=d.y+Math.round(Math.sin(t+d.p)*.6);ctx.fillStyle=shade('#2f5f2a',L);ctx.fillRect(d.x-4,y+2,10,1);ctx.fillStyle=shade('#4f8f3a',L);ctx.fillRect(d.x-5,y,12,2);ctx.fillRect(d.x-3,y-1,8,4);ctx.fillStyle=shade('#7cbc58',L);ctx.fillRect(d.x-3,y-1,4,1);ctx.fillStyle=shade(P.water[0],L);ctx.fillRect(d.x+1,y-1,1,2);ctx.fillRect(d.x+2,y-1,1,1);if(d.fl){ctx.fillStyle=shade('#f2a0be',L);ctx.fillRect(d.x-1,y-2,3,2);ctx.fillStyle=shade('#fff2a0',L);ctx.fillRect(d.x,y-2,1,1)}}
   for(const r of Z.reeds){const s=Math.round(Math.sin(t*1.2+r.p));ctx.fillStyle=shade('#5f7a32',L);ctx.fillRect(r.x,r.y-r.h*.6|0,1,r.h*.6|0);ctx.fillRect(r.x+s,r.y-r.h,1,r.h*.4|0);ctx.fillStyle=shade('#7a4f2a',L);ctx.fillRect(r.x+s,r.y-r.h-3,2,4)}
-  if(L<.65)for(const f of Z.flies){const a=(.65-L)*1.6*(.5+.5*Math.sin(t*3*f.v+f.p)),x=Math.round(f.x+Math.sin(t*f.v+f.p)*8),y=Math.round(f.y+Math.cos(t*f.v*1.3)*5);ctx.fillStyle=`rgba(246,255,154,${a*.35})`;ctx.fillRect(x-1,y-1,3,3);ctx.fillStyle=`rgba(246,255,154,${a})`;ctx.fillRect(x,y,1,1)}
-  for(let y=dk;y<H;y+=5){ctx.fillStyle=shade(y%10?'#8a5a36':'#7a4d2c',L);ctx.fillRect(0,y,W,4);ctx.fillStyle=shade('#4a2d1a',L);ctx.fillRect(0,y+4,W,1)}
+  if(L<.65||P.lava)for(const f of Z.flies){const a=(P.lava?1:(.65-L)*1.6)*(.5+.5*Math.sin(t*3*f.v+f.p)),x=Math.round(f.x+Math.sin(t*f.v+f.p)*8),y=Math.round(f.y+Math.cos(t*f.v*1.3)*5);ctx.fillStyle=`rgba(246,255,154,${a*.35})`;ctx.fillRect(x-1,y-1,3,3);ctx.fillStyle=`rgba(246,255,154,${a})`;ctx.fillRect(x,y,1,1)}
+  for(let y=dk;y<H;y+=5){ctx.fillStyle=shade(P.space?(y%10?'#6a5a7a':'#5a4a6a'):P.lava?(y%10?'#4a3a3c':'#3a2c2e'):y%10?'#8a5a36':'#7a4d2c',L);ctx.fillRect(0,y,W,4);ctx.fillStyle=shade('#4a2d1a',L);ctx.fillRect(0,y+4,W,1)}
   for(let x=4;x<W;x+=26){ctx.fillStyle=shade('#5a3820',L);ctx.fillRect(x,dk,3,H-dk)}
   // merchant's stall (left of the dock)
   const fy=dk+4,sx=6;
@@ -513,7 +648,9 @@ function frame(ms){
   ctx.drawImage(tinted('p',PLR,L),px,ptop);
   const tx=Math.round(W*.56),ty=Math.round(H*.6),el=performance.now()-stT,tgx=Math.round(W*.4),tgy=Math.round(H*.5);
   const dip=st==='fight'?2+Math.round(Math.sin(t*30)):0;
-  drawRod(ctx,px+1,ptop+10,tx,ty+dip,S.rod,t);
+  drawRod(ctx,px+1,ptop+10,tx,ty+dip,S.rod,t,S.pr&&S.look.rodfx);
+  drawDecor(L,fy,t);
+  if(S.pr&&S.look.pet)ctx.drawImage(tinted('pet'+S.look.pet,petImg(S.look.pet),L),px+15,fy-8+(Math.sin(t*2)>.9?-1:0));
   let ox=tx,oy=ty+2,show=st!=='idle';
   if(st==='cast'){const k=Math.min(1,el/500);ox=Math.round(tx+(tgx-tx)*k);oy=Math.round(ty+(tgy-ty)*k-Math.sin(k*Math.PI)*24)}
   else if(st==='wait'){ox=tgx;oy=tgy+Math.round(Math.sin(t*2.2))+(t%2.7<.2?1:0)}
@@ -529,12 +666,14 @@ function frame(ms){
     if(fx)for(let k=0;k<2;k++){const q=(t*(st==='wait'?.45:1.6)+k*.5)%1,rx=2+q*10;ctx.fillStyle=`rgba(255,255,255,${(.55*(1-q)).toFixed(2)})`;for(let a=0;a<14;a++){const an=a/14*6.283;ctx.fillRect(Math.round(ox+.5+Math.cos(an)*rx),Math.round(oy+Math.sin(an)*rx*.3),1,1)}}
     if(st==='bite'&&el<450){const q=el/450;ctx.fillStyle='rgba(235,248,255,.9)';for(let i=0;i<8;i++){const a=i/8*3.14+3.14;ctx.fillRect(Math.round(ox+Math.cos(a)*q*9),Math.round(oy-1-Math.sin(q*3.14)*(5+i%3*2)),1,1)}}
     if(S.bob===4&&st!=='fight')for(let i=0;i<5;i++){const q=(t*1.3+i*.37)%1;ctx.fillStyle=`rgba(255,246,168,${(1-q).toFixed(2)})`;const sx=Math.round(ox+Math.sin(i*2.1)*7),sy=Math.round(oy-3-q*10);ctx.fillRect(sx,sy,1,1);if(q<.5)ctx.fillRect(sx-1,sy,3,1),ctx.fillRect(sx,sy-1,1,3)}
+    const tr=S.pr&&TRAIL[S.look.trail].c;
+    if(tr){ctx.fillStyle=tr;for(let i=0;i<9;i++){const q=(t*.9+i*.11)%1;ctx.globalAlpha=1-q;ctx.fillRect(Math.round(ox+q*14*Math.sin(i*2.4)),Math.round(oy-2-q*6+Math.sin(i+t*3)*3),i%3?1:2,i%3?1:2)}ctx.globalAlpha=1}
     ctx.fillStyle=BOBS[S.bob].c[0];ctx.fillRect(ox-1,oy-3,3,2);ctx.fillStyle=BOBS[S.bob].c[1];ctx.fillRect(ox-1,oy-1,3,st==='bite'?1:2);ctx.fillStyle='#1b1410';ctx.fillRect(ox,oy-4,1,1);
     if(st==='bite'){ctx.fillStyle='#1b1410';ctx.fillRect(ox-1,oy-14,4,9);ctx.fillStyle='#fff';ctx.fillRect(ox,oy-13,2,5);ctx.fillRect(ox,oy-7,2,1)}
     if(st==='reel'&&el<300){ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<6;i++)ctx.fillRect(tgx-4+i*2,tgy-2-Math.round(Math.abs(Math.sin(i+el/60))*4),1,1)}
   }
   // weather on top of the scene
-  const rain=isRain(Date.now()),snow=P.snow||isDecember();
+  const rain=!fix&&isRain(Date.now()),snow=!fix&&(P.snow||isDecember());
   if(rain){ctx.fillStyle=L>.6?'rgba(210,225,255,.55)':'rgba(170,190,240,.45)';
     for(let i=0;i<70;i++){const sp=40+(i*37)%30,x=Math.round(((i*53+t*12)%W+W)%W),y=Math.round((((i*29)%H)+t*sp)%H);ctx.fillRect(x,y,1,3)}
     ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<10;i++){const x=Math.round((i*47+Math.floor(t*6)*13)%W),y=hz+6+Math.round((i*31+Math.floor(t*6)*7)%(dk-hz-8));ctx.fillRect(x,y,3,1)}}
@@ -555,7 +694,7 @@ let tT;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on'
 function hud(){
   $('coins').innerHTML='<span class="coin"></span>'+fmt(S.coins);
   const b=S.bait&&S.baits[S.bait]?`${BAIT[S.bait].n} ×${S.baits[S.bait]}`:'Bread';
-  $('where').textContent=`${PONDS[S.pond].n} · ${b}`;
+  $('where').textContent=`${S.pr?`★${S.pr} · `:''}${PONDS[S.pond].n} · ${b}`;
   $('bskt').textContent=`Basket ${S.basket.length}`;
   $('snd').textContent=S.music?'Sound on':'Sound off';
 }
@@ -608,51 +747,63 @@ $('snd').addEventListener('click',()=>{
 });
 
 // ---------- panels ----------
-function open(title,body,tabs){MP.innerHTML=`<div class="ph"><span>${title}</span><button data-a="close">Close</button></div>${tabs||''}<div class="pb">${body}</div>`;M.classList.add('on')}
-function close(){M.classList.remove('on')}
+function open(title,body,tabs){const o=MP.querySelector('.pb'),y=o&&M.classList.contains('on')&&MP.dataset.t===tab?o.scrollTop:0;MP.dataset.t=tab;setTimeout(()=>{const n=MP.querySelector('.pb');if(n&&y)n.scrollTop=y});MP.innerHTML=`<div class="ph"><span>${title}</span><button data-a="close">Close</button></div>${tabs||''}<div class="pb">${body}</div>`;M.classList.add('on')}
+function close(){sure=0;M.classList.remove('on')}
 const tag=r=>`<span class="tag" style="background:${RAR[r].c}">${RAR[r].n}</span>`;
 function catchCard({c,isNew,rec,daily,quest}){
+  setTimeout(()=>{if(c.gold){const i=MP.querySelector('.card img');if(i)i.classList.add('gold');toast('A golden one!')}});
   MP.innerHTML=`<div class="card">${isNew?`<div class="newfish">★ New fish! ★<small>${FISH.filter(f=>S.log[f.i]).length}/${FISH.length} in your Fish log</small></div><div class="conf">${Array.from({length:24},(_,k)=>`<i style="left:${k*4+Math.random()*3}%;background:${['#f2c14e','#c8453a','#4f86a8','#7fb069','#f6f0e0'][k%5]};animation-delay:${(Math.random()*.4).toFixed(2)}s"></i>`).join('')}</div>`:''}<div>${tag(c.f.r)}</div><img class="${c.f.r==='legendary'||c.f.r==='ultra'?'legend':''}" src="${spr(c.f)}" alt=""><div class="nm">${c.f.n}</div>
   <div class="st">${c.kg} kg · worth <span class="coin"></span>${fmt(c.v)}</div><div>${isNew?'<span class="badge">New!</span>':''}${rec?'<span class="badge">Record!</span>':''}${daily?'<span class="badge">Fish of the day ×2!</span>':''}${quest?`<span class="badge">Daily quest done +${DAILY_PAY}</span>`:''}</div>
   <p>Added to your basket. Sell it to the merchant for coins.</p><button class="wide" data-a="close">Keep fishing</button></div>`;M.classList.add('on');if(isNew){sfx(SFX.fanfare);if(navigator.vibrate)navigator.vibrate([60,40,120])}
 }
-let tab='sell',say='';
+let tab='sell',say='',sure=0;
 const GREET=['Fresh from the pond? Let me see.','Ah, a fisher! What have you got?','Prices are fair here. Promise.'];
 function merchant(){
   if(!say)say=GREET[Math.floor(Math.random()*GREET.length)];
-  const T=['sell','rods','bait','bob','net','save','board'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net',bob:'Bobbers',save:'Cloud save',board:'Leaders'}[k]}</button>`).join('');
+  const T=['sell','rods','bait','bob','net','style','save','board','pres'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net',bob:'Bobbers',save:'Cloud save',board:'Leaders',pres:'Prestige',style:'Style'}[k]}</button>`).join('');
   let b='';
   if(tab==='sell'){
-    const g={};S.basket.forEach(x=>{const e=g[x.i]||(g[x.i]={f:FISH[x.i],n:0,v:0});e.n++;e.v+=x.v});
+    const g={};S.basket.forEach(x=>{const k=x.g?'g'+x.i:x.i,e=g[k]||(g[k]={k,gold:x.g,f:FISH[x.i],n:0,v:0});e.n++;e.v+=x.v});
     const rows=Object.values(g).sort((a,b)=>b.v-a.v),tot=rows.reduce((a,e)=>a+e.v,0);
     b=`<div class="mer"><img src="${MER_URL}" alt="The merchant"><div class="say">${S.basket.length?say:'Your basket is empty. Come back with some fish!'}</div></div>`
      +(rows.length?`<button class="wide" data-a="sellAll">Sell all · <span class="coin"></span>${fmt(tot)}</button>`:'')
-     +rows.map(e=>`<div class="row"><img class="sp" src="${spr(e.f)}" alt=""><div><b>${e.f.n} ×${e.n}</b>${tag(e.f.r)}</div><button data-a="sell" data-v="${e.f.i}"><span class="coin"></span>${fmt(e.v)}</button></div>`).join('');
+     +rows.map(e=>`<div class="row"><img class="sp${e.gold?' gold':''}" src="${spr(e.f)}" alt=""><div><b>${e.gold?'Golden ':''}${e.f.n} ×${e.n}</b>${tag(e.f.r)}</div><button data-a="sell" data-v="${e.k}"><span class="coin"></span>${fmt(e.v)}</button></div>`).join('');
   }
   if(tab==='rods')b=RODS.map((r,i)=>{const pct=k=>Math.round(k*100);
-    const btn=i<S.rod?'<button disabled>Owned</button>':i===S.rod?'<button disabled>In hand</button>':i===S.rod+1?`<button data-a="rod" data-v="${i}" ${S.coins<r.p?'disabled':''}><span class="coin"></span>${fmt(r.p)}</button>`:'<button disabled>Locked</button>';
+    const btn=i<S.rod?'<button disabled>Owned</button>':i===S.rod?'<button disabled>In hand</button>':i===S.rod+1?`<button data-a="rod" data-v="${i}" ${S.coins<price(r.p)?'disabled':''}><span class="coin"></span>${fmt(price(r.p))}</button>`:'<button disabled>Locked</button>';
     return `<div class="row"><img class="sp" src="${rodImg(i)}" alt=""><div><b>${r.n}</b><small>${i?`Rare +${pct(r.rare)}% · Size ×${r.size} · Bites ${pct(1-r.bite)}% faster · Reel bar +${pct(r.bar/RODS[0].bar-1)}%`:'Where everyone starts'}</small></div>${btn}</div>`}).join('');
-  if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><img class="sp ic" src="${baitImg(i)}" alt=""><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<x.p?'disabled':''}>10 for <span class="coin"></span>${x.p}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
-  if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(30*RODS[S.rod].bite)} min with your rod. They sell for 60% and are never legendary or ultra rare.</small>`+NETS.map((n,i)=>`<div class="row"><img class="sp ic" src="${netImg(i)}" alt=""><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<n.p?'disabled':''}><span class="coin"></span>${fmt(n.p)}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
-  if(tab==='bob')b=BOBS.map((x,i)=>`<div class="row"><img class="sp ic" src="${bobImg(i)}" alt=""><div><b>${x.n}</b><small>${x.d}</small></div>${S.bobs[i]?`<button data-a="useBob" data-v="${i}" ${S.bob===i?'disabled':''}>${S.bob===i?'Using':'Use'}</button>`:`<button data-a="buyBob" data-v="${i}" ${S.coins<x.p?'disabled':''}><span class="coin"></span>${fmt(x.p)}</button>`}</div>`).join('');
+  if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><img class="sp ic" src="${baitImg(i)}" alt=""><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}>10 for <span class="coin"></span>${fmt(price(x.p))}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
+  if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(30*RODS[S.rod].bite)} min with your rod. They sell for 60% and are never legendary or ultra rare.</small>`+NETS.map((n,i)=>`<div class="row"><img class="sp ic" src="${netImg(i)}" alt=""><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<price(n.p)?'disabled':''}><span class="coin"></span>${fmt(price(n.p))}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
+  if(tab==='bob')b=BOBS.map((x,i)=>`<div class="row"><img class="sp ic" src="${bobImg(i)}" alt=""><div><b>${x.n}</b><small>${x.d}</small></div>${S.bobs[i]?`<button data-a="useBob" data-v="${i}" ${S.bob===i?'disabled':''}>${S.bob===i?'Using':'Use'}</button>`:`<button data-a="buyBob" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
   if(tab==='save')b=`<small>Your game lives on this phone. Cloud save keeps a copy so you can get it back on another phone. Pick a name and a secret code (4+ characters), and enter the invite word you were given.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><input id="pi" placeholder="Invite word" maxlength="30" value="${esc(PID.i)}"><button class="wide" data-a="up">Save to cloud</button><button class="wide" data-a="down">Load from cloud</button><small id="syn">${PID.auto?'Auto-saves within about 30 seconds of any change.':''}</small>`;
   if(tab==='board'){
     if(board===null)loadBoard();
     const me=PID.n.toLowerCase().replace(/[^a-z0-9]/g,'');
-    b=`<small>Ranked by fish found in the Fish log, then by fish caught. Updates when players save.</small>`+(Array.isArray(board)?(board.length?board.map((r,i)=>`<div class="row"><div><b>${i+1}</b></div><div><b>${esc(r.n)}${r.k===me?' (you)':''}</b><small>${r.f}/${FISH.length} fish found · ${r.c} caught</small></div></div>`).join(''):'<small>Nobody is on the board yet.</small>'):`<small>${esc(board||'')}</small>`)+'<button class="wide" data-a="board">Refresh</button>';
+    b=`<small>Ranked by fish found in the Fish log, then by fish caught. Updates when players save.</small>`+(Array.isArray(board)?(board.length?board.map((r,i)=>`<div class="row"><div><b>${i+1}</b></div><div><b${/★\d+$/.test(r.n)?' class="goldname"':''}>${esc(r.n)}${r.k===me?' (you)':''}</b><small>${r.f}/${FISH.length} fish found · ${r.c} caught</small></div></div>`).join(''):'<small>Nobody is on the board yet.</small>'):`<small>${esc(board||'')}</small>`)+'<button class="wide" data-a="board">Refresh</button>';
+  }
+  if(tab==='pres')b=`<small><b>Start again, with a ★ and a gold name.</b><br>Unlocks golden fish, a pet, and special shirts, hats, a rainbow rod and bobber trails (Style tab).<br>Fish sell for ${PRESTIGE_PAY}×, but everything in the shop costs ${PRESTIGE_PRICE}×.<br>You keep your Fish log, golden fish, looks, hats and dock decorations.<br>You lose all coins, rods, bait, bobbers, keep-net, ponds and any fish in your basket.${S.pr?`<br>You are ★${S.pr}.`:''}</small><p></p>`
+    +(S.rod<PRESTIGE_ROD?`<button class="wide" disabled>Needs ${RODS[PRESTIGE_ROD].n}</button>`:sure?'<button class="wide" data-a="prestige">Yes, wipe my gear and coins</button><button class="wide" data-a="tab" data-v="sell">No, keep playing</button>':'<button class="wide" data-a="sure">Prestige…</button>');
+  if(tab==='style'){
+    const lock=x=>x.pr&&!S.pr;
+    const sw=(k,t,l)=>`<h3>${t}</h3><div class="sws">${l.map((x,i)=>`<button class="sw" style="background:${[x.c].flat()[0]}" data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" aria-label="${t} ${i+1}${lock(x)?', needs prestige':''}" ${lock(x)?'disabled':''}>${x.pr?'★':''}</button>`).join('')}</div>`;
+    const pick=(k,l)=>l.map((x,i)=>`<button data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" ${lock(x)?'disabled':''}>${x.pr?'★ ':''}${x.n}</button>`).join('');
+    const shop=(l,own,a,v)=>l.map((x,i)=>`<div class="row"><div></div><div><b>${x.pr?'★ ':''}${x.n}</b></div>${own[i]?(a==='hat'?`<button data-a="look" data-v="hat:${i}" ${S.look.hat===i?'disabled':''}>${S.look.hat===i?'Wearing':'Wear'}</button>`:'<button disabled>On the dock</button>'):lock(x)?'<button disabled>Prestige</button>':`<button data-a="${a}" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
+    b=sw('skin','Skin',SKIN)+sw('hair','Hair',HAIR)+sw('shirt','Shirt',SHIRT)+sw('pants','Trousers',PANTS)
+     +'<h3>Hats</h3>'+shop(HATS,S.hats,'hat')+'<h3>Dock decorations</h3>'+shop(DECOR,S.decor,'decor')
+     +`<h3>★ Prestige extras</h3><div class="picks">${pick('pet',PETS)}${pick('rodfx',RODFX)}${pick('trail',TRAIL)}</div>`;
   }
   open(`Merchant · <span class="coin"></span>${fmt(S.coins)}`,b,`<div class="tabs">${T}</div>`);
 }
 function log(){
   const got=FISH.filter(f=>S.log[f.i]).length;
   const D=dayState(),DF=dailyFish();
-  open(`Fish log · ${got}/${FISH.length}`,`<div class="row"><div></div><div><b>Today</b><small>Fish of the day: ${DF.n} (${PONDS[DF.pond].n}), worth double.<br>Daily quest: catch ${DAILY_GOAL} fish, ${D.done?'done ✓':D.n+'/'+DAILY_GOAL}, reward ${DAILY_PAY} coins.</small></div></div>`+PONDS.map((P,pi)=>`<h3>${P.n}</h3><div class="log">${FISH.filter(f=>f.pond===pi).map(f=>{const L=S.log[f.i];
+  open(`Fish log · ${got}/${FISH.length}`,`<div class="row"><div></div><div><b>Today</b><small>Fish of the day: ${DF.n} (${PONDS[DF.pond].n}), worth double.<br>Daily quest: catch ${DAILY_GOAL} fish, ${D.done?'done ✓':D.n+'/'+DAILY_GOAL}, reward ${DAILY_PAY} coins.</small></div></div>`+(S.pr?`<h3>Golden fish · ${Object.keys(S.gold).length}/${FISH.length}</h3><div class="log">${FISH.filter(f=>S.gold[f.i]).map(f=>`<div class="cell"><img class="sp gold" src="${spr(f)}" alt=""><b>${f.n}</b>×${S.gold[f.i]}</div>`).join('')||'<small>None yet.</small>'}</div>`:'')+PONDS.map((P,pi)=>`<h3>${P.n}</h3><div class="log">${FISH.filter(f=>f.pond===pi).map(f=>{const L=S.log[f.i];
     return L?`<div class="cell"><img class="sp" src="${spr(f)}" alt=""><b>${f.n}</b>${tag(f.r)}<br>${TIME[f.t]}<br>Best ${L.best} kg · ×${L.n}</div>`
     :`<div class="cell"><img class="sp" src="${spr(f,1)}" alt=""><b>???</b>${TIME[f.t]}${f.rod>S.rod?`<br>Needs ${RODS[f.rod].n}`:''}</div>`}).join('')}</div>`).join(''));
 }
 function travel(){
   open('Travel',PONDS.map((P,i)=>{const n=FISH.filter(f=>f.pond===i&&S.log[f.i]).length,tot=FISH.filter(f=>f.pond===i).length;
-    return `<div class="row"><div></div><div><b>${P.n}</b><small>${n}/${tot} fish found</small></div>${i===S.pond?'<button disabled>You’re here</button>':P.req&&S.rod<P.req&&!S.ponds[i]?`<button disabled>Needs ${RODS[P.req].n}</button>`:S.ponds[i]?`<button data-a="go" data-v="${i}">Go</button>`:`<button data-a="pond" data-v="${i}" ${S.coins<P.p?'disabled':''}>Unlock <span class="coin"></span>${fmt(P.p)}</button>`}</div>`}).join(''));
+    return `<div class="row"><div></div><div><b>${P.n}</b><small>${n}/${tot} fish found</small></div>${i===S.pond?'<button disabled>You’re here</button>':P.req&&S.rod<P.req&&!S.ponds[i]?`<button disabled>Needs ${RODS[P.req].n}</button>`:S.ponds[i]?`<button data-a="go" data-v="${i}">Go</button>`:`<button data-a="pond" data-v="${i}" ${S.coins<price(P.p)?'disabled':''}>Unlock <span class="coin"></span>${fmt(price(P.p))}</button>`}</div>`}).join(''));
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let PID={n:'',c:'',i:'',auto:0};try{Object.assign(PID,JSON.parse(localStorage.cosyPondId||'{}'))}catch(e){}
@@ -660,7 +811,7 @@ const setSyn=t=>{const e=$('syn');if(e)e.textContent=t};
 function sync(action,quiet){ // quiet = background auto-save, no messages
   if(!SYNC_URL||!PID.n)return;
   S.seen=Date.now();const sent=snap();
-  const body=JSON.stringify({action,disp:PID.n.slice(0,20),name:PID.n,code:PID.c,invite:PID.i,save:action==='put'?S:undefined});
+  const body=JSON.stringify({action,disp:PID.n.slice(0,16)+(S.pr?' ★'+S.pr:''),name:PID.n,code:PID.c,invite:PID.i,save:action==='put'?S:undefined});
   fetch(SYNC_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body,keepalive:body.length<60000}) // keepalive lets the save finish even as the app closes
    .then(r=>r.json()).then(r=>{
      if(!r.ok){if(!quiet)setSyn(r.error);return}
@@ -688,8 +839,8 @@ const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=16;
-const CHANGES=[{v:16,items:['The bobber now makes ripples, bobs on the water, splashes when a fish bites, glows at night, and Moonglow leaves sparkles.','Bobbers now have perks: faster bites, a bigger reel bar, or better odds of rare fish. Check the Bobbers tab.','Bait, bobbers and keep-nets now have little pictures in the Merchant shop.']},{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=17;
+const CHANGES=[{v:17,items:['Three new ponds: Coral Cove, Starfall Deep (fishing in space) and Lava Caldera, with new fish including Darren and Ashley.','New rods, fancy baits, bobbers and a bigger keep-net.','Every pond now looks different.','New Style tab: change your look, buy hats and decorate your dock.','Prestige: start again for golden fish, a pet, special looks and a gold name. Fish sell for more, the shop costs double.','Using Cloud save on two phones? Update both before loading a save.']},{v:16,items:['The bobber now makes ripples, bobs on the water, splashes when a fish bites, glows at night, and Moonglow leaves sparkles.','Bobbers now have perks: faster bites, a bigger reel bar, or better odds of rare fish. Check the Bobbers tab.','Bait, bobbers and keep-nets now have little pictures in the Merchant shop.']},{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
@@ -702,21 +853,26 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 }).catch(()=>{}));
 const ACT={
   upd:()=>{localStorage.cosyPondUpd=1;navigator.serviceWorker.getRegistration().then(r=>r&&r.waiting?r.waiting.postMessage('skip'):location.reload())},
-  close,tab:v=>{tab=v;if(v==='board')board=null;merchant()},board:()=>{board=null;merchant()},
-  sell:v=>{sellWhere(b=>b.i===v);merchant()},
+  close,sure:()=>{sure=1;merchant()},
+  prestige:()=>{if(!sure||S.rod<PRESTIGE_ROD)return;sure=0;setSt('idle');S=Object.assign(DEF(),{log:S.log,music:S.music,day:S.day,pr:S.pr+1,gold:S.gold,look:S.look,hats:S.hats,decor:S.decor});build();close();toast(`Prestige ★${S.pr}. Fresh waters!`)},
+  tab:v=>{sure=0;tab=v;if(v==='board')board=null;merchant()},board:()=>{board=null;merchant()},
+  sell:v=>{sellWhere(b=>(b.g?'g'+b.i:b.i)===v);merchant()},
   sellAll:()=>{sellWhere(()=>true);merchant()},
-  rod:v=>{if(v===S.rod+1&&buy(RODS[v].p)){S.rod=v;toast(`Got the ${RODS[v].n}!`)}merchant()},
-  buyBait:v=>{if(buy(BAIT[v].p))S.baits[v]+=10;merchant()},
-  buyBob:v=>{if(!S.bobs[v]&&buy(BOBS[v].p)){S.bobs[v]=1;S.bob=v}merchant()},
+  rod:v=>{if(v===S.rod+1&&buy(price(RODS[v].p))){S.rod=v;toast(`Got the ${RODS[v].n}!`)}merchant()},
+  buyBait:v=>{if(buy(price(BAIT[v].p)))S.baits[v]+=10;merchant()},
+  buyBob:v=>{if(!S.bobs[v]&&buy(price(BOBS[v].p))){S.bobs[v]=1;S.bob=v}merchant()},
   useBob:v=>{if(S.bobs[v])S.bob=v;merchant()},
   useBait:v=>{S.bait=v;merchant()},
-  net:v=>{if(v===S.net+1&&buy(NETS[v].p))S.net=v;merchant()},
-  pond:v=>{if(!(PONDS[v].req&&S.rod<PONDS[v].req)&&buy(PONDS[v].p)){S.ponds[v]=1;ACT.go(v)}else travel()},
+  net:v=>{if(v===S.net+1&&buy(price(NETS[v].p)))S.net=v;merchant()},
+  pond:v=>{if(!(PONDS[v].req&&S.rod<PONDS[v].req)&&buy(price(PONDS[v].p))){S.ponds[v]=1;ACT.go(v)}else travel()},
+  look:v=>{const [k,i]=v.split(':'),x=LOOKS[k]&&LOOKS[k][+i];if(x&&(!x.pr||S.pr)&&(k!=='hat'||S.hats[i])){S.look[k]=+i;dress()}merchant()},
+  hat:v=>{const h=HATS[v];if(!S.hats[v]&&(!h.pr||S.pr)&&buy(price(h.p))){S.hats[v]=1;S.look.hat=v;dress()}merchant()},
+  decor:v=>{if(!S.decor[v]&&buy(price(DECOR[v].p)))S.decor[v]=1;merchant()},
   up:()=>syncNow('put'),down:()=>syncNow('get'),
   go:v=>{if(st!=='idle')setSt('idle');S.pond=v;build();close();toast(`Welcome to ${PONDS[v].n}`)},
 };
 M.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===M)close();return}const v=b.dataset.v;ACT[b.dataset.a](v&&/^\d+$/.test(v)?+v:v);save();hud()});
-document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{say='';tab='sell';({merchant,log,travel})[b.dataset.open]()}));
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{say='';tab='sell';sure=0;({merchant,log,travel})[b.dataset.open]()}));
 
 function away(){
   const r=idle(Date.now());hud();if(!r||!r.got.length)return;
@@ -724,7 +880,7 @@ function away(){
   const total=r.got.reduce((a,c)=>a+c.v,0),hrs=Math.floor(r.gap/36e5),min=Math.floor(r.gap%36e5/6e4);
   open('While you were away',`<p>You were gone ${hrs?hrs+'h ':''}${min}m. Your keep-net caught ${r.got.length} fish${r.full?' and filled up':''}. They're in your basket now.</p>`
     +Object.values(g).sort((a,b)=>b.v-a.v).map(e=>`<div class="row"><img class="sp" src="${spr(e.f)}" alt=""><div><b>${e.f.n} ×${e.n}</b>${tag(e.f.r)}</div><span><span class="coin"></span>${fmt(e.v)}</span></div>`).join('')
-    +`<p><b>Worth about <span class="coin"></span>${fmt(total)} at the merchant</b></p>${r.full&&S.net<2?'<small>A bigger keep-net holds more.</small><p></p>':''}<button class="wide" data-a="close">Lovely</button>`);
+    +`<p><b>Worth about <span class="coin"></span>${fmt(total)} at the merchant</b></p>${r.full&&S.net<NETS.length-1?'<small>A bigger keep-net holds more.</small><p></p>':''}<button class="wide" data-a="close">Lovely</button>`);
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){S.seen=Date.now();save();release();if(st!=='idle')setSt('idle');if(AC)AC.suspend()}
@@ -737,7 +893,7 @@ addEventListener('resize',fit);addEventListener('orientationchange',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(document.querySelector('.bot'));if(document.fonts)document.fonts.ready.then(fit);
 
 window.selfTest=()=>{
-  for(let i=0;i<3000;i++){const p=i%3,r=i%5,n=i%2===0,c=roll(p,r,i%4,n);
+  for(let i=0;i<3000;i++){const p=i%PONDS.length,r=i%RODS.length,n=i%2===0,c=roll(p,r,i%BAIT.length,n);
     console.assert(c.f.pond===p&&c.f.rod<=r&&(c.f.t==='a'||(c.f.t==='n')===n),'bad roll',c.f.n);
     console.assert(c.kg>=c.f.kg[0]&&c.kg<=c.f.kg[1]&&c.v>=1,'bad size',c.f.n)}
   const sample=(p,r,b,n)=>{const o={};for(let i=0;i<4000;i++){const k=roll(p,r,b,n).f.r;o[k]=(o[k]||0)+1}return o};
@@ -756,7 +912,7 @@ window.selfTest=()=>{
     pond0Rod2Day:sample(0,2,0,false),pond2Rod4Night:sample(2,4,3,true),net};
 };
 
-fit();hud();away();requestAnimationFrame(frame);
+dress();fit();hud();away();requestAnimationFrame(frame);
 }
 </script>
 </body>
