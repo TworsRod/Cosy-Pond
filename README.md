@@ -1,4 +1,4 @@
 # Cosy Pond
-A cosy offline pixel-art fishing game. One static page, no libraries, no accounts. Saves live in the phone's browser (localStorage).
+A cosy pixel-art fishing game that works offline. One static page, no libraries. The game saves on the phone; invite-only cloud save and the leaderboard use a small Google Apps Script (see [drive-script/README.md](drive-script/README.md)).
 Install: open the site in Safari on iPhone, Share, Add to Home Screen.
-If you change the game, bump `V` in `sw.js` so phones pick up the new version.
+Before pushing a change players can see, bump `VERSION` and add a `CHANGES` entry in `index.html`, and bump `V` in `sw.js`, so players get the update pop-up.
