@@ -95,7 +95,8 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 .goldname{color:#b07a00;text-shadow:0 1px 0 #ffe28a}
 .sws,.picks{display:flex;flex-wrap:wrap;gap:6px}
 .sw{width:44px;padding:0;color:#fff;text-shadow:0 0 3px #000}
-.picks button{font-size:14px}
+.picks button{font-size:14px;display:flex;align-items:center;gap:6px}
+.pic{height:24px;image-rendering:pixelated}
 .pb button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
 .legend{animation:shine 1.2s infinite alternate}
 @keyframes shine{to{filter:drop-shadow(0 0 6px #ffe28a)}}
@@ -821,8 +822,8 @@ function merchant(){
   if(tab==='style'){
     const lock=x=>x.pr&&!S.pr;
     const sw=(k,t,l)=>`<h3>${t}</h3><div class="sws">${l.map((x,i)=>`<button class="sw" style="background:${[x.c].flat()[0]}" data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" aria-label="${t} ${i+1}${lock(x)?', needs prestige':''}" ${lock(x)?'disabled':''}>${x.pr?'★':''}</button>`).join('')}</div>`;
-    const pick=(k,l)=>l.map((x,i)=>`<button data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" ${lock(x)?'disabled':''}>${x.pr?'★ ':''}${x.n}</button>`).join('');
-    const shop=(l,own,a,v)=>l.map((x,i)=>x.boat&&!own[i]?'':`<div class="row"><div></div><div><b>${x.pr?'★ ':''}${x.n}</b></div>${own[i]?(a==='hat'?`<button data-a="look" data-v="hat:${i}" ${S.look.hat===i?'disabled':''}>${S.look.hat===i?'Wearing':'Wear'}</button>`:'<button disabled>On the dock</button>'):lock(x)?'<button disabled>Prestige</button>':`<button data-a="${a}" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
+    const pick=(k,l)=>l.map((x,i)=>`<button data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" ${lock(x)?'disabled':''}>${extraImg(k,i)}${x.pr?'★ ':''}${x.n}</button>`).join('');
+    const shop=(l,own,a,v)=>l.map((x,i)=>x.boat&&!own[i]?'':`<div class="row">${itemImg(a==='hat'?'hats':'decor',x,i)}<div><b>${x.pr?'★ ':''}${x.n}</b></div>${own[i]?(a==='hat'?`<button data-a="look" data-v="hat:${i}" ${S.look.hat===i?'disabled':''}>${S.look.hat===i?'Wearing':'Wear'}</button>`:'<button disabled>On the dock</button>'):lock(x)?'<button disabled>Prestige</button>':`<button data-a="${a}" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
     b=sw('skin','Skin',SKIN)+sw('hair','Hair',HAIR)+sw('shirt','Shirt',SHIRT)+sw('pants','Trousers',PANTS)
      +'<h3>Hats</h3>'+shop(HATS,S.hats,'hat')+'<h3>Dock decorations</h3>'+shop(DECOR,S.decor,'decor')
      +`<h3>★ Prestige extras</h3><div class="picks">${pick('pet',PETS)}${pick('rodfx',RODFX)}${pick('trail',TRAIL)}</div>`;
@@ -935,9 +936,11 @@ function openBottle(){
 }
 
 // ---------- travelling merchant ----------
-// Moors for 10 minutes every 2 hours, at the same time for everyone (from the clock, like the weather).
+// Moors for 10 minutes at a random time in each even hour, the same for everyone (from the clock, like the weather).
 const BOAT_EVERY=7200e3,BOAT_STAY=600e3,CRATE=1500;
-const boatSlot=()=>Math.floor(Date.now()/BOAT_EVERY),boatHere=()=>{const here=Date.now()%BOAT_EVERY<BOAT_STAY;if(!here){close();toast('The boat has sailed.')}return here};
+const boatSlot=()=>Math.floor(Date.now()/BOAT_EVERY),boatStart=slot=>Math.floor(slotRnd(slot+1234567)*(BOAT_EVERY/2-BOAT_STAY));
+const boatLeft=()=>{const d=Date.now()%BOAT_EVERY-boatStart(boatSlot());return d>=0&&d<BOAT_STAY?BOAT_STAY-d:0}; // ms until it sails, 0 = not here
+const boatHere=()=>{const here=boatLeft()>0;if(!here){close();toast('The boat has sailed.')}return here};
 // about 60% of what 10 minutes of each boost earns with that rod (simulated with roll and fightStep)
 const BOOST_COST={rare:[10,50,180,200,350,550,1300,2100,4100],fast:[35,50,90,135,180,420,640,1000,1800]};
 const boostCost=k=>BOOST_COST[k][S.rod];
@@ -953,10 +956,30 @@ function visit(){ // this visit's stock and order, fixed once first looked at
   }
   return B;
 }
-const itemImg=(l,x,i)=>l==='bobs'?`<img class="sp ic" src="${bobImg(i)}" alt="">`:l==='hats'?`<img class="sp ic" style="object-fit:contain" src="${hatImg(x)}" alt="">`:'<div></div>';
-function hatImg(x){if(x.col)[PAL.c,PAL.C]=x.col;return art(x.r).toDataURL()}
+const itemImg=(l,x,i)=>`<img class="sp ic" style="object-fit:contain" src="${l==='bobs'?bobImg(i):l==='hats'?hatImg(x):decorImg(i)}" alt="">`;
+function hatImg(x){if(x.col)[PAL.c,PAL.C]=x.col;return art(x.r||PLR_ROWS.slice(0,5)).toDataURL()} // no rows = the straw hat on the base sprite
+const DECOR_ART=[ // same order as DECOR
+ [['.pp...yy.','.pp...yy.','..g...g..','..g...g..','kbbbbbbbk','.kbbbbbk.','..kbbbk..','..kkkkk..'],{p:'#ff7ac0',y:'#ffe05a',g:'#4f8f3a',b:'#a8542e'}],
+ [['...k...','..kkk..','.kyyyk.','.kyYyk.','.kyyyk.','..kkk..','...k...','...k...','...k...','..kkk..'],{y:'#f2c14e',Y:'#fff6a8'}],
+ [['.kkkkkkk.','kwwwwwwwk','kkkkkkkkk','kwwwwwwwk','kwwwwwwwk','kkkkkkkkk','kwwwwwwwk','.kkkkkkk.'],{w:'#8a5a36'}],
+ [['krrrrrrr..','krrrrrrrrr','kyyyyyyy..','kyyyyy....','k.........','k.........','k.........','k.........','k.........'],{r:'#c8453a',y:'#f2c14e'}],
+ [['kkkkkkkkkkkkkkkkkk','.r...y...b...g....','.r...y...b...g....'],{r:'#ff7a6a',y:'#ffe05a',b:'#7ad8ff',g:'#9af08a'}],
+ [['kkkkkkkkkkkkkkkkkkkk','.rrr..yyy..bbb..ggg.','..r....y....b....g..'],{r:'#ff7a6a',y:'#ffe05a',b:'#7ad8ff',g:'#9af08a'}],
+ [['..rrr..','.rrrrr.','.gkggyy','.gggg..','.gggg..','.gggg..','..gg...','..k.k..'],{r:'#e04a36',g:'#3fa05a',y:'#ffe05a'}],
+ [['.w...w....','.ww.ww..y.','.wwwww..y.','.wkwkw..y.','.wwwww.ww.','.rrrrr.w..','.wwwwww...','.wwwww....'],{w:'#f6f0e0',r:'#c8453a',y:'#f2c14e'}]];
+const decorImg=i=>ico('decor'+i,DECOR_ART[i][0],{k:'#2a1e16',...DECOR_ART[i][1]});
+const TRAIL_ROWS=['....c....','...ccc...','....c..c.','.c....ccc','ccc....c.','.c.......'];
+let rainbow;
+function extraImg(k,i){
+  if(!i)return'';
+  let src;
+  if(k==='pet')src=petImg(i).toDataURL();
+  else if(k==='trail')src=ico('trail'+i,TRAIL_ROWS,{c:TRAIL[i].c});
+  else if(!(src=rainbow)){const c=document.createElement('canvas');c.width=26;c.height=12;drawRod(c.getContext('2d'),2,10,23,1,0,0,1);src=rainbow=c.toDataURL()}
+  return `<img class="pic" src="${src}" alt="">`;
+}
 function boatShop(){
-  const B=visit(),mins=Math.ceil((BOAT_STAY-Date.now()%BOAT_EVERY)/6e4),btn=(a,v,cost,off,label)=>`<button data-a="${a}" data-v="${v}" ${off||S.coins<cost?'disabled':''}>${label||`<span class="coin"></span>${fmt(cost)}`}</button>`;
+  const B=visit(),mins=Math.ceil(boatLeft()/6e4),btn=(a,v,cost,off,label)=>`<button data-a="${a}" data-v="${v}" ${off||S.coins<cost?'disabled':''}>${label||`<span class="coin"></span>${fmt(cost)}`}</button>`;
   const F=B.order===null?null:FISH[B.order],have=F&&S.basket.some(x=>x.i===F.i),left=t=>t>Date.now()?` Active: ${Math.ceil((t-Date.now())/6e4)} min.`:'';
   tab='boat';
   open(`Traveller · <span class="coin"></span>${fmt(S.coins)}`,`<div class="say">I sail in ${mins} minute${mins===1?'':'s'}. ${B.found||'Look, don’t drip.'}</div>`
@@ -967,7 +990,7 @@ function boatShop(){
 }
 let boatWas=0;
 function boatTick(){
-  const here=Date.now()%BOAT_EVERY<BOAT_STAY,e=$('boat');
+  const here=boatLeft()>0,e=$('boat');
   e.classList.toggle('on',here);
   if(here){e.firstChild.src=BOAT_URL;e.style.right='8px';e.style.top=Math.round((hz+3)*sc)+'px';if(!boatWas)setTimeout(()=>react('boat'),1500)}
   boatWas=here;
@@ -980,8 +1003,8 @@ $('bottle').addEventListener('click',()=>{audioInit();openBottle()});
 
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=19;
-const CHANGES=[{v:19,items:['Speech bubbles: pond gossip from you and the merchant.','Watch for a message in a bottle floating by.','A travelling merchant moors for 10 minutes every 2 hours, with orders, boosts and rare finds.','Using Cloud save on two phones? Update both before loading a save.']},{v:18,items:['New button: Merchant > Cloud save > Check for update.','Safer Cloud save: a broken save is no longer loaded or thrown away, and you are told when the cloud has a newer game.']},{v:17,items:['Three new ponds: Coral Cove, Starfall Deep (fishing in space) and Lava Caldera, with new fish including Darren and Ashley.','New rods, fancy baits, bobbers and a bigger keep-net.','Every pond now looks different.','New Style tab: change your look, buy hats and decorate your dock.','Prestige: start again for golden fish, a pet, special looks and a gold name. Fish sell for more, the shop costs double.','Using Cloud save on two phones? Update both before loading a save.']},{v:16,items:['The bobber now makes ripples, bobs on the water, splashes when a fish bites, glows at night, and Moonglow leaves sparkles.','Bobbers now have perks: faster bites, a bigger reel bar, or better odds of rare fish. Check the Bobbers tab.','Bait, bobbers and keep-nets now have little pictures in the Merchant shop.']},{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=20;
+const CHANGES=[{v:20,items:['Pictures for hats, dock decorations and prestige extras.','The travelling merchant now turns up at a surprise time during every even-numbered hour.']},{v:19,items:['Speech bubbles: pond gossip from you and the merchant.','Watch for a message in a bottle floating by.','A travelling merchant moors for 10 minutes every 2 hours, with orders, boosts and rare finds.','Using Cloud save on two phones? Update both before loading a save.']},{v:18,items:['New button: Merchant > Cloud save > Check for update.','Safer Cloud save: a broken save is no longer loaded or thrown away, and you are told when the cloud has a newer game.']},{v:17,items:['Three new ponds: Coral Cove, Starfall Deep (fishing in space) and Lava Caldera, with new fish including Darren and Ashley.','New rods, fancy baits, bobbers and a bigger keep-net.','Every pond now looks different.','New Style tab: change your look, buy hats and decorate your dock.','Prestige: start again for golden fish, a pet, special looks and a gold name. Fish sell for more, the shop costs double.','Using Cloud save on two phones? Update both before loading a save.']},{v:16,items:['The bobber now makes ripples, bobs on the water, splashes when a fish bites, glows at night, and Moonglow leaves sparkles.','Bobbers now have perks: faster bites, a bigger reel bar, or better odds of rare fish. Check the Bobbers tab.','Bait, bobbers and keep-nets now have little pictures in the Merchant shop.']},{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
