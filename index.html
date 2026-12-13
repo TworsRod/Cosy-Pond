@@ -64,6 +64,14 @@ button:disabled{opacity:.45;cursor:default}
 .sp.ic{height:36px}
 .mer{display:flex;gap:10px;align-items:flex-end;margin:4px 0 10px}
 .mer img{width:80px;height:auto;image-rendering:pixelated;flex:none}
+.bub{position:absolute;max-width:190px;width:max-content;transform:translate(-50%,-100%);font-size:13px;pointer-events:none;display:none}
+.bub.on{display:block}
+.floaty{position:absolute;display:none;min-width:48px;min-height:48px;padding:2px 4px;background:none;border:0;box-shadow:none;animation:bob 1.6s ease-in-out infinite alternate}
+.floaty.on{display:grid;justify-items:center;gap:2px}
+.floaty img{image-rendering:pixelated;pointer-events:none}
+.floaty span{background:var(--gold);border:2px solid var(--ink);padding:0 6px;font-size:13px}
+#g.busy .floaty,#g.busy .bub{display:none}
+@keyframes bob{to{translate:0 5px}}
 .say{background:#fff6e0;border:3px solid var(--ink);padding:8px 10px;font-size:15px;line-height:1.3}
 h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 .log{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -91,12 +99,15 @@ h3{margin:12px 0 6px;font-size:15px;color:#6e5440;font-weight:600}
 .pb button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
 .legend{animation:shine 1.2s infinite alternate}
 @keyframes shine{to{filter:drop-shadow(0 0 6px #ffe28a)}}
-@media (prefers-reduced-motion:reduce){#cast.bite,.legend,.newfish,.conf{animation:none}.conf{display:none}}
+@media (prefers-reduced-motion:reduce){#cast.bite,.legend,.newfish,.conf,.floaty{animation:none}.conf{display:none}}
 </style>
 </head>
 <body>
 <div id="g">
   <canvas id="c" aria-label="Pond scene. Tap to cast. Tap when the bobber dips, then hold to raise the bar and let go to lower it, keeping the bar on the fish."></canvas>
+  <button class="floaty" id="boat" aria-label="The travelling merchant's boat"><img alt=""><span>Traveller’s in!</span></button>
+  <button class="floaty" id="bottle" aria-label="Open the message in a bottle"><img alt=""></button>
+  <div class="say bub" id="bub"></div>
   <div class="hud">
     <div class="top"><span class="chip" id="coins"><span class="coin"></span>0</span><span class="chip" id="clock">6:00 am</span></div>
     <span class="chip sub" id="where">Willow Pond · Bread</span>
@@ -155,6 +166,18 @@ const HATS=[{n:'Straw hat',p:0},
  {n:'Golden crown',p:50000,pr:1,r:['..............','..y..y..y.....','..yy.yy.yy....','..yYYrYYYy....','..kkkkkkkk....']},
  {n:'Wizard hat',p:100000,pr:1,r:['.......kk.....','......kuk.....','.....kuuk.....','....kuYuuk....','.kUUUUUUUUUk..']}];
 const DECOR=[{n:'Flower pot',p:400},{n:'Lantern',p:900},{n:'Barrel',p:1800},{n:'Flag',p:5000},{n:'Fairy lights',p:15000}];
+// travelling merchant items. boat:1 keeps them out of the normal shop; 'c'/'C' in hat rows take the hat's two colours
+const TINTS=[['Teal','#3fb0a8','#2c7a74'],['Pink','#ff8ac0','#c85a90'],['Lime','#9ad84a','#6aa030'],['Violet','#9a6ae0','#6a44a8'],['Snow','#f6f0e0','#c8c0b0']];
+for(const [n,r] of [['cap',['..............','....kkkkk.....','...kccccck....','..kccccccck...','kkkkkkkkkk....']],
+ ['beanie',['.....kwk......','....kccck.....','...kccccck....','..kccccccck...','..kCCCCCCCk...']],
+ ['wizard hat',['.......kk.....','......kck.....','.....kccck....','....kcYccck...','.kCCCCCCCCCk..']],
+ ['top hat',['....kkkkkk....','....kcccck....','....kcccck....','....kCCCCk....','..kkkkkkkkkk..']],
+ ['bow',['..............','...kk...kk....','..kcckkkcck...','..kccCCCcck...','..khhhhhhhk...']]])
+  for(const [t,a,b] of TINTS)HATS.push({n:`${t} ${n}`,p:3000,boat:1,col:[a,b],r});
+HATS.push({n:'Pirate hat',p:0,boat:1,bottle:1,r:['....kkkkk.....','...kkkkkkk....','..kkkwwwkkk...','.kkkkkwkkkkk..','kkkkkkkkkkkkk.']});
+for(const [n,a,b] of [['Cherry','#d8244a','#ffd0d8'],['Ocean','#1f7ac8','#bfe8ff'],['Lemon','#ffe83a','#fffbd0'],['Grape','#6a2a9a','#d8b8ff'],['Midnight','#1a2050','#8a9aff'],['Candy','#ff6ab0','#7ae8e0'],['Moss','#4a6a2a','#c8d890'],['Tangerine','#ff7a1a','#2a1e16'],['Pearl','#f0eaff','#ffd8e8'],['Ink','#14101c','#f2c14e']])
+  BOBS.push({n,p:1500,boat:1,c:[a,b],d:'Just for looks'});
+for(const n of ['Bunting','Roof parrot','Lucky cat'])DECOR.push({n,p:8000,boat:1});
 const PETS=[{n:'No pet'},{n:'Cat',pr:1},{n:'Duck',pr:1},{n:'Frog',pr:1}];
 const RODFX=[{n:'Normal rod'},{n:'Rainbow rod',pr:1}];
 const TRAIL=[{n:'No trail'},{n:'Gold sparkle trail',pr:1,c:'#ffd84a'},{n:'Rose trail',pr:1,c:'#ff7ac0'},{n:'Ice trail',pr:1,c:'#9ae8ff'}];
@@ -245,7 +268,8 @@ const TIME={a:'Any time',d:'Daytime',n:'Night'};
 
 // ---------- save ----------
 const KEY='cosyPond2'; // new key: the fish list changed, so v1 saves don't carry over
-const DEF=()=>({coins:0,rod:0,bait:0,baits:BAIT.map(()=>0),net:0,pond:0,pr:0,ponds:PONDS.map((_,i)=>i?0:1),log:{},basket:[],music:true,seen:Date.now(),gold:{},look:{skin:0,hair:0,shirt:0,pants:0,hat:0,pet:0,rodfx:0,trail:0},hats:HATS.map((_,i)=>i?0:1),decor:DECOR.map(()=>0),bob:0,bobs:BOBS.map((_,i)=>i?0:1),day:{d:'',n:0,done:0}});
+const DEF_BOAT=()=>({own:{},slot:-1,stock:[],order:null,done:0,crate:0,rare:0,fast:0});
+const DEF=()=>({coins:0,rod:0,bait:0,baits:BAIT.map(()=>0),net:0,pond:0,pr:0,ponds:PONDS.map((_,i)=>i?0:1),log:{},basket:[],music:true,seen:Date.now(),gold:{},look:{skin:0,hair:0,shirt:0,pants:0,hat:0,pet:0,rodfx:0,trail:0},hats:HATS.map((_,i)=>i?0:1),decor:DECOR.map(()=>0),bob:0,bobs:BOBS.map((_,i)=>i?0:1),day:{d:'',n:0,done:0},boat:DEF_BOAT()});
 let S=DEF();
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object')S=Object.assign(DEF(),v)}
 catch(e){try{localStorage.setItem(KEY+'_bad',localStorage.getItem(KEY))}catch(x){}} // keep an unreadable save before the fresh game replaces it
@@ -262,6 +286,11 @@ if(!S.ponds[S.pond])S.pond=0;
 if(!S.log||typeof S.log!=='object')S.log={};
 if(!S.gold||typeof S.gold!=='object')S.gold={};
 S.hats=fit0(S.hats,HATS);S.hats[0]=S.hats[1]=1;S.decor=fit0(S.decor,DECOR);
+// Boat purchases are also kept in S.boat.own: an older game trims the hat, bobber and decor lists, but passes this through.
+const LISTS={hats:HATS,bobs:BOBS,decor:DECOR};
+function keepBoat(){for(const k in S.boat.own){const [l,i]=k.split(':');if(LISTS[l]&&LISTS[l][i]&&LISTS[l][i].boat)S[l][i]=1}}
+S.boat=Object.assign(DEF_BOAT(),S.boat);if(!S.boat.own||typeof S.boat.own!=='object')S.boat.own={};if(!Array.isArray(S.boat.stock))S.boat.stock=[];keepBoat();
+if(!S.hats[(S.look||{}).hat])S.look={...S.look,hat:0}; // an older game can clamp a boat hat to one you don't own
 const LOOKS={skin:SKIN,hair:HAIR,shirt:SHIRT,pants:PANTS,hat:HATS,pet:PETS,rodfx:RODFX,trail:TRAIL};
 S.look=Object.fromEntries(Object.entries(LOOKS).map(([k,l])=>[k,clampI((S.look||{})[k],0,l.length-1)]));
 S.basket=(Array.isArray(S.basket)?S.basket:[]).filter(b=>b&&Number.isInteger(b.i)&&b.i>=0&&b.i<FISH.length&&Number.isFinite(b.kg)&&Number.isFinite(b.v)).slice(0,500);
@@ -280,7 +309,7 @@ const phase=t=>(t%DAY)/DAY;
 const hourAt=t=>(phase(t)*24+6)%24; // phase 0 = 6 am
 const isNight=t=>phase(t)>=.6;       // about 8:24 pm to 6 am
 function roll(pond,rod,bait,night,rnd=Math.random,off=false){ // off = caught by the keep-net while away: only species already in the fish log, never legendary or ultra rare
-  const bonus=RODS[rod].rare+BAIT[bait].rare+(off?0:bobPerk('rare',0)+(night?bobPerk('nrare',0):0))+(!off&&isRain(Date.now())?.4:0);
+  const bonus=RODS[rod].rare+BAIT[bait].rare+(off?0:bobPerk('rare',0)+(night?bobPerk('nrare',0):0))+(!off&&isRain(Date.now())?.4:0)+(!off&&S.boat.rare>Date.now()?1.5:0);
   const ok=FISH.filter(f=>f.pond===pond&&f.rod<=rod&&(f.t==='a'||(f.t==='n')===night)&&(!off||S.log[f.i]));
   const tiers=Object.keys(RAR).filter(r=>!(off&&(r==='legendary'||r==='ultra'))&&ok.some(f=>f.r===r));
   if(!tiers.length)return null; // keep-net with nothing it is allowed to catch
@@ -437,7 +466,7 @@ function tinted(name,c,L){
 function dress(){
   const L=S.look,[s,S2]=SKIN[L.skin].c,[b,B]=SHIRT[L.shirt].c,[p,P]=PANTS[L.pants].c,old={...PAL};
   Object.assign(PAL,{s,S:S2,h:HAIR[L.hair].c,b,B,p,P});
-  const h=HATS[L.hat].r;PLR=art(h?h.concat(PLR_ROWS.slice(5)):PLR_ROWS);
+  const h=HATS[L.hat].r;if(HATS[L.hat].col)[PAL.c,PAL.C]=HATS[L.hat].col;PLR=art(h?h.concat(PLR_ROWS.slice(5)):PLR_ROWS);
   Object.assign(PAL,old);for(const k in TINT)delete TINT[k]; // night-tinted copies are cached
 }
 const PET_ART=[null,
@@ -453,6 +482,9 @@ function drawDecor(L,fy,t){
   if(D[1]){const x=77;r('#2a1e16',x+2,fy-18,1,18);r('#2a1e16',x,fy-24,5,7);ctx.fillStyle=`rgba(255,226,138,${(1.1-L)*.25})`;ctx.fillRect(x-4,fy-28,13,15);ctx.fillStyle='#ffe28a';ctx.fillRect(x+1,fy-23,3,5)}
   if(D[2]){const x=W-12;r('#8a5a36',x,fy-9,9,9);r('#4a2d1a',x,fy-7,9,1);r('#4a2d1a',x,fy-3,9,1);r('#a8743f',x+1,fy-10,7,1)}
   if(D[3]){const x=W-3,w=Math.round(Math.sin(t*3));r('#4a2d1a',x,fy-34,1,34);r('#c8453a',x-11,fy-34+w,11,4);r('#f2c14e',x-9,fy-30+w,9,3)}
+  if(D[5])for(let x=10,i=0;x<60;x+=6,i++){r('#2a1e16',x-2,fy-29,6,1);r(['#ff7a6a','#ffe05a','#7ad8ff','#9af08a'][i%4],x,fy-28,3,2);r(['#ff7a6a','#ffe05a','#7ad8ff','#9af08a'][i%4],x+1,fy-26,1,1)}
+  if(D[6]){const x=50;r('#3fa05a',x,fy-46,4,6);r('#e04a36',x,fy-48,4,3);r('#ffe05a',x+4,fy-46,2,1);r('#2a1e16',x+2,fy-47,1,1)}
+  if(D[7]){const x=52;r('#f6f0e0',x,fy-12,5,6);r('#f6f0e0',x,fy-14,1,2);r('#f6f0e0',x+4,fy-14,1,2);r('#c8453a',x,fy-9,5,1);r('#2a1e16',x+1,fy-11,1,1);r('#2a1e16',x+3,fy-11,1,1);r('#f2c14e',x+5,fy-13,2,3)}
   if(D[4])for(let x=2,i=0;x<W;x+=7,i++){const y=fy+1+(i%2);r('#2a1e16',x-3,fy,7,1);ctx.fillStyle=['#ff7a6a','#ffe05a','#7ad8ff','#9af08a'][(i+Math.floor(t*2))%4];ctx.fillRect(x,y,2,2)}
 }
 function drawRod(x,x0,y0,x1,y1,tier,t,fx){
@@ -690,7 +722,7 @@ function frame(ms){
 // ---------- play ----------
 const $=id=>document.getElementById(id),castBtn=$('cast'),M=$('m'),MP=$('mp');
 const fmt=n=>Math.round(n).toLocaleString('en-SG');
-function setSt(s){st=s;stT=performance.now();castBtn.textContent={idle:'Cast',cast:'Reel in',wait:'Reel in',bite:'Strike!',fight:'Hold to reel',reel:'…'}[s];castBtn.classList.toggle('bite',s==='bite');if(s!=='fight')release()}
+function setSt(s){st=s;G.classList.toggle('busy',s==='bite'||s==='fight');stT=performance.now();castBtn.textContent={idle:'Cast',cast:'Reel in',wait:'Reel in',bite:'Strike!',fight:'Hold to reel',reel:'…'}[s];castBtn.classList.toggle('bite',s==='bite');if(s!=='fight')release()}
 let tT;function toast(m,ms=1400){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}
 function hud(){
   $('coins').innerHTML='<span class="coin"></span>'+fmt(S.coins);
@@ -706,13 +738,13 @@ function tick(now,dt){
   const el=performance.now()-stT;
   if(st==='cast'&&el>500){setSt('wait');ripple(Math.round(W*.4),Math.round(H*.5),1);nib=performance.now()+800+Math.random()*1500}
   else if(st==='wait'){if(el>wait){setSt('bite');ripple(Math.round(W*.4),Math.round(H*.5),1);sfx(SFX.bite)}else if(performance.now()>nib){ripple(Math.round(W*.4),Math.round(H*.5));nib=performance.now()+1200+Math.random()*2000}}
-  else if(st==='bite'&&el>1100){setSt('idle');toast('It got away…')}
+  else if(st==='bite'&&el>1100){setSt('idle');toast('It got away…');react('miss')}
   else if(st==='fight'){
     fightStep(fight,dt,hold?1:0);
     if(fight.prog>=1){pend={c:fight.c,...add(fight.c)};save();hud();setSt('reel');sfx(SFX.catch)}
-    else if(fight.prog<=0){setSt('idle');toast('It broke free…');sfx(SFX.fail)}
+    else if(fight.prog<=0){setSt('idle');toast('It broke free…');sfx(SFX.fail);react('snap')}
   }
-  else if(st==='reel'&&el>600){setSt('idle');catchCard(pend)}
+  else if(st==='reel'&&el>600){setSt('idle');catchCard(pend);const n=pend.c.f.n,r=pend.c.f.r;if(n==='Chris')whenIdle(()=>bubble('p',CHRIS));else if(r==='legendary'||r==='ultra')whenIdle(()=>react('big'))}
 }
 function press(){
   if(M.classList.contains('on'))return;
@@ -720,9 +752,9 @@ function press(){
   if(st==='idle'){
     if(S.bait&&S.baits[S.bait]<=0)S.bait=0;
     if(S.bait)S.baits[S.bait]--;
-    wait=(3000+Math.random()*5000)*RODS[S.rod].bite*BAIT[S.bait].bite*bobPerk('bite')*(isRain(Date.now())?.8:1);
+    wait=(3000+Math.random()*5000)*RODS[S.rod].bite*BAIT[S.bait].bite*bobPerk('bite')*(isRain(Date.now())?.8:1)*(S.boat.fast>Date.now()?.7:1);
     setSt('cast');hud();save();sfx(SFX.cast);
-  }else if(st==='cast'||st==='wait'){setSt('idle');toast('Too soon!')}
+  }else if(st==='cast'||st==='wait'){setSt('idle');toast('Too soon!');react('soon')}
   else if(st==='bite'){fight=fightNew(roll(S.pond,S.rod,S.bait,isNight(Date.now())),S.rod);setSt('fight')}
 }
 function release(){hold=false;document.querySelectorAll('.held').forEach(b=>b.classList.remove('held'))}
@@ -755,11 +787,13 @@ function catchCard({c,isNew,rec,daily,quest}){
   setTimeout(()=>{if(c.gold){const i=MP.querySelector('.card img');if(i)i.classList.add('gold');toast('A golden one!')}});
   MP.innerHTML=`<div class="card">${isNew?`<div class="newfish">★ New fish! ★<small>${FISH.filter(f=>S.log[f.i]).length}/${FISH.length} in your Fish log</small></div><div class="conf">${Array.from({length:24},(_,k)=>`<i style="left:${k*4+Math.random()*3}%;background:${['#f2c14e','#c8453a','#4f86a8','#7fb069','#f6f0e0'][k%5]};animation-delay:${(Math.random()*.4).toFixed(2)}s"></i>`).join('')}</div>`:''}<div>${tag(c.f.r)}</div><img class="${c.f.r==='legendary'||c.f.r==='ultra'?'legend':''}" src="${spr(c.f)}" alt=""><div class="nm">${c.f.n}</div>
   <div class="st">${c.kg} kg · worth <span class="coin"></span>${fmt(c.v)}</div><div>${isNew?'<span class="badge">New!</span>':''}${rec?'<span class="badge">Record!</span>':''}${daily?'<span class="badge">Fish of the day ×2!</span>':''}${quest?`<span class="badge">Daily quest done +${DAILY_PAY}</span>`:''}</div>
+  ${c.f.n==='Chris'?`<div class="say">${CHRIS}</div>`:''}
   <p>Added to your basket. Sell it to the merchant for coins.</p><button class="wide" data-a="close">Keep fishing</button></div>`;M.classList.add('on');if(isNew){sfx(SFX.fanfare);if(navigator.vibrate)navigator.vibrate([60,40,120])}
 }
 let tab='sell',say='',sure=0;
 const GREET=['Fresh from the pond? Let me see.','Ah, a fisher! What have you got?','Prices are fair here. Promise.'];
 function merchant(){
+  if(tab==='boat')tab='sell';
   if(!say)say=GREET[Math.floor(Math.random()*GREET.length)];
   const T=['sell','rods','bait','bob','net','style','save','board','pres'].map(k=>`<button data-a="tab" data-v="${k}" aria-pressed="${tab===k}">${{sell:'Sell',rods:'Rods',bait:'Bait',net:'Net',bob:'Bobbers',save:'Cloud save',board:'Leaders',pres:'Prestige',style:'Style'}[k]}</button>`).join('');
   let b='';
@@ -775,7 +809,7 @@ function merchant(){
     return `<div class="row"><img class="sp" src="${rodImg(i)}" alt=""><div><b>${r.n}</b><small>${i?`Rare +${pct(r.rare)}% · Size ×${r.size} · Bites ${pct(1-r.bite)}% faster · Reel bar +${pct(r.bar/RODS[0].bar-1)}%`:'Where everyone starts'}</small></div>${btn}</div>`}).join('');
   if(tab==='bait')b=BAIT.map((x,i)=>`<div class="row"><img class="sp ic" src="${baitImg(i)}" alt=""><div><b>${x.n}${i?` ×${S.baits[i]}`:''}</b><small>${x.d}</small></div><div style="display:grid;gap:6px">${i?`<button data-a="buyBait" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}>10 for <span class="coin"></span>${fmt(price(x.p))}</button>`:''}<button data-a="useBait" data-v="${i}" ${S.bait===i||(i&&!S.baits[i])?'disabled':''}>${S.bait===i?'Using':'Use'}</button></div></div>`).join('');
   if(tab==='net')b=`<small>Your keep-net holds the fish you catch while the app is closed: about one every ${Math.round(30*RODS[S.rod].bite)} min with your rod. They sell for 60% and are never legendary or ultra rare.</small>`+NETS.map((n,i)=>`<div class="row"><img class="sp ic" src="${netImg(i)}" alt=""><div><b>Holds ${n.cap} fish</b></div>${i<=S.net?`<button disabled>${i===S.net?'Yours':'Owned'}</button>`:i===S.net+1?`<button data-a="net" data-v="${i}" ${S.coins<price(n.p)?'disabled':''}><span class="coin"></span>${fmt(price(n.p))}</button>`:'<button disabled>Locked</button>'}</div>`).join('');
-  if(tab==='bob')b=BOBS.map((x,i)=>`<div class="row"><img class="sp ic" src="${bobImg(i)}" alt=""><div><b>${x.n}</b><small>${x.d}</small></div>${S.bobs[i]?`<button data-a="useBob" data-v="${i}" ${S.bob===i?'disabled':''}>${S.bob===i?'Using':'Use'}</button>`:`<button data-a="buyBob" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
+  if(tab==='bob')b=BOBS.map((x,i)=>x.boat&&!S.bobs[i]?'':`<div class="row"><img class="sp ic" src="${bobImg(i)}" alt=""><div><b>${x.n}</b><small>${x.d}</small></div>${S.bobs[i]?`<button data-a="useBob" data-v="${i}" ${S.bob===i?'disabled':''}>${S.bob===i?'Using':'Use'}</button>`:`<button data-a="buyBob" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
   if(tab==='save')b=`<small>Your game lives on this phone. Cloud save keeps a copy so you can get it back on another phone. Pick a name and a secret code (4+ characters), and enter the invite word you were given.</small><input id="pn" placeholder="Your name" maxlength="20" value="${esc(PID.n)}"><input id="pc" placeholder="Secret code" maxlength="30" value="${esc(PID.c)}"><input id="pi" placeholder="Invite word" maxlength="30" value="${esc(PID.i)}"><button class="wide" data-a="up">Save to cloud</button><button class="wide" data-a="down">Load from cloud</button><small id="syn">${PID.auto?'Auto-saves within about 30 seconds of any change.':''}</small><h3>Version ${VERSION}</h3><button class="wide" data-a="check">Check for update</button><small id="upd"></small>`;
   if(tab==='board'){
     if(board===null)loadBoard();
@@ -788,7 +822,7 @@ function merchant(){
     const lock=x=>x.pr&&!S.pr;
     const sw=(k,t,l)=>`<h3>${t}</h3><div class="sws">${l.map((x,i)=>`<button class="sw" style="background:${[x.c].flat()[0]}" data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" aria-label="${t} ${i+1}${lock(x)?', needs prestige':''}" ${lock(x)?'disabled':''}>${x.pr?'★':''}</button>`).join('')}</div>`;
     const pick=(k,l)=>l.map((x,i)=>`<button data-a="look" data-v="${k}:${i}" aria-pressed="${S.look[k]===i}" ${lock(x)?'disabled':''}>${x.pr?'★ ':''}${x.n}</button>`).join('');
-    const shop=(l,own,a,v)=>l.map((x,i)=>`<div class="row"><div></div><div><b>${x.pr?'★ ':''}${x.n}</b></div>${own[i]?(a==='hat'?`<button data-a="look" data-v="hat:${i}" ${S.look.hat===i?'disabled':''}>${S.look.hat===i?'Wearing':'Wear'}</button>`:'<button disabled>On the dock</button>'):lock(x)?'<button disabled>Prestige</button>':`<button data-a="${a}" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
+    const shop=(l,own,a,v)=>l.map((x,i)=>x.boat&&!own[i]?'':`<div class="row"><div></div><div><b>${x.pr?'★ ':''}${x.n}</b></div>${own[i]?(a==='hat'?`<button data-a="look" data-v="hat:${i}" ${S.look.hat===i?'disabled':''}>${S.look.hat===i?'Wearing':'Wear'}</button>`:'<button disabled>On the dock</button>'):lock(x)?'<button disabled>Prestige</button>':`<button data-a="${a}" data-v="${i}" ${S.coins<price(x.p)?'disabled':''}><span class="coin"></span>${fmt(price(x.p))}</button>`}</div>`).join('');
     b=sw('skin','Skin',SKIN)+sw('hair','Hair',HAIR)+sw('shirt','Shirt',SHIRT)+sw('pants','Trousers',PANTS)
      +'<h3>Hats</h3>'+shop(HATS,S.hats,'hat')+'<h3>Dock decorations</h3>'+shop(DECOR,S.decor,'decor')
      +`<h3>★ Prestige extras</h3><div class="picks">${pick('pet',PETS)}${pick('rodfx',RODFX)}${pick('trail',TRAIL)}</div>`;
@@ -840,10 +874,114 @@ function loadBoard(){
 }
 const buy=p=>{if(S.coins<p)return false;S.coins-=p;return true};
 function sellWhere(pred){let t=0,n=0;S.basket=S.basket.filter(b=>pred(b)?(t+=b.v,n++,false):true);S.coins+=t;if(t){sfx(SFX.coin);say=`Pleasure doing business! That's ${fmt(t)} coins for ${n} fish.`}return t}
+// ---------- chatter ----------
+// Made-up pond gossip only: no friends' names (this code is public).
+const CHRIS='Chris-ta-pho...';
+const LINES={
+ m:['Fresh bait! Well. Bait.','I’ve sold hats to worse heads.','No refunds. The fish won’t allow it.','You smell of success. Or pond.','Business is slow. Like the carp.','I count coins to fall asleep.','That’s not a queue. That’s just you.','My beard? All natural.','Buy something. My boots have holes.','I was a fisher once. Briefly.','Prices are fair. Fairish.','The stall is not a bench.','Lovely day to spend money.','I’ve seen bigger fish. Not today.','Haggling is for ducks.','Bring me something shiny.','These bobbers practically catch themselves.','I don’t smell fish any more. Worrying.','Mind the barrel.','You again! My favourite wallet.','Cash only. Fish also fine.','I close never. I nap often.'],
+ p:['Just one more cast.','I meant to lose that one.','My arms! My tiny arms!','Is it dinner yet?','Here, fishy fishy.','I could do this all day. I have.','That ripple looked important.','Did something just wink at me?','I’m not asleep. I’m patient.','My feet are wet. Why are my feet wet?','One day I’ll buy a chair.','Fish can’t hear me… right?','I love it here.','Hmm. Hmm hmm hmm.','Today feels lucky.','I’ve named that rock Gerald.','Note to self: more snacks.','Quiet. I’m being mysterious.','If I were a fish, I’d bite.','This is my serious face.'],
+ gossip:['Heard the frog by the dock is seeing someone. Again.','That duck owes money all over town.','A certain carp has been lying about its weight.','Old Heron says he’s vegetarian now. Nobody believes him.','I’m not one to gossip… so come closer.','The catfish dyed its whiskers.','Two snails had a race. Still going.','The otter and the beaver aren’t speaking.','Someone saw the eel out very late.','The lily pads are putting up the rent.','A minnow told me. Don’t tell the minnow I told you.','The crab has been practising walking forwards.','Turtle said “I’ll be quick.” That was Tuesday.','The swan is all looks, if you ask me.','Somebody’s been kissing frogs. No princes yet.','The heron and the duck shared an umbrella. Just saying.','That trout thinks it’s a salmon.','The newt is “between ponds” right now.','Apparently the moon fell in last week. Twice.','The frogs are starting a band. God help us.','The squirrel is hiding more than nuts.','A goose walked in here like it owned the place.'],
+ rain:['Rain again. My socks have opinions.','Good fishing weather. Bad hair weather.','The fish don’t care. They’re already wet.','Who ordered all this water?','Lovely weather. For fish.','Drip. Drip. Drip. Thank you, sky.'],
+ snow:['Snow! Quick, look cosy.','I can’t feel my rod.','The duck is wearing a scarf. Show-off.','Cocoa weather.','Is it warm in the pond? Asking for me.'],
+ night:['Why am I up at this hour?','Shh. They’re sleeping. Probably.','The night fish are the chatty ones.','I counted the stars. Lost count.','Past my bedtime. Don’t care.','Something big moves at night.'],
+ day:['Lovely sun. Don’t tell the fish.','A perfect day to do very little.','Warm planks. Happy toes.'],
+ space:['Is the fish floating, or am I?','No rain out here. No air either.','I waved at a planet. It didn’t wave back.','Space bait tastes of nothing.'],
+ lava:['Catch of the day: pre-cooked.','Is the dock supposed to smoke?','Toasty. Very toasty. Too toasty.','Don’t dip your toes.'],
+ full:['That basket’s looking heavy, friend.','Sell something, hoarder.','My basket is mostly fish now. And smell.'],
+ broke:['Coins? What coins?','I have pocket lint. Is that money?'],
+ snap:['It was THIS big.','Line snapped. Dignity too.','That one had a lawyer.','I let it go. On purpose. Yes.','Nobody saw that.'],
+ miss:['Blink and it’s gone.','Patience I have. Reflexes, less so.','It took the snack and left.'],
+ soon:['Patience. Never heard of her.','Too keen!','The fish hadn’t even sat down.'],
+ big:['Nobody’s going to believe this!','Somebody draw me. Now.','I’m telling EVERYONE.','Look at the size of it!'],
+ boat:['A boat! Hide the good hats.','That boat is stealing my customers.','Ooh, the traveller’s in.']
+};
+const any=a=>a[Math.random()*a.length|0];
+let bubT;
+function bubble(who,text,ms=4000){
+  if(document.hidden||M.classList.contains('on')||st==='bite'||st==='fight')return;
+  const e=$('bub'),x=who==='m'?34:W*.74+7,y=who==='m'?dk-38:dk-24;
+  e.textContent=text;e.classList.add('on');
+  const half=e.offsetWidth/2+6;e.style.left=Math.max(half,Math.min(G.clientWidth-half,x*sc))+'px';e.style.top=y*sc+'px';
+  clearTimeout(bubT);bubT=setTimeout(()=>e.classList.remove('on'),ms);
+}
+const react=k=>bubble(k==='boat'?'m':'p',any(LINES[k]));
+function chatter(){
+  const P=PONDS[S.pond],fix=P.space||P.lava,r=Math.random(),now=Date.now();
+  const moment=[S.basket.length>=30&&'full',!S.coins&&'broke',P.space&&'space',P.lava&&'lava',!fix&&isRain(now)&&'rain',!fix&&(P.snow||isDecember())&&'snow',!fix&&(isNight(now)?'night':'day')].filter(Boolean);
+  if(r<.35&&moment.length)bubble(S.basket.length>=30&&r<.1?'m':'p',any(LINES[any(moment)]));
+  else if(r<.62)bubble('m',any(LINES.gossip));
+  else if(r<.82)bubble('m',any(LINES.m));
+  else bubble('p',any(LINES.p));
+}
+const later=(fn,min,max)=>setTimeout(()=>{fn();later(fn,min,max)},min+Math.random()*(max-min));
+
+// ---------- message in a bottle ----------
+let bottleT;
+function spawnBottle(){
+  if(document.hidden)return;
+  const e=$('bottle');e.firstChild.src=BOTTLE_URL;
+  e.style.left=Math.round(W*(.62+Math.random()*.2)*sc)+'px';e.style.top=Math.round((hz+(dk-hz)*.62)*sc)+'px';
+  e.classList.add('on');clearTimeout(bottleT);bottleT=setTimeout(()=>e.classList.remove('on'),45000);
+}
+function openBottle(){
+  if(!$('bottle').classList.contains('on')||M.classList.contains('on'))return;
+  $('bottle').classList.remove('on');
+  const r=Math.random(),pirate=HATS.findIndex(h=>h.bottle);let t;
+  if(r<.04&&!S.hats[pirate]){give('hats:'+pirate);t='There’s a <b>Pirate hat</b> stuffed inside! Find it in the Style tab.'}
+  else if(r<.45){const c=(15+(Math.random()*25|0))*(S.rod+1)**2;S.coins+=c;sfx(SFX.coin);t=`Someone posted you <b>${fmt(c)} coins</b>.`}
+  else if(r<.7){const i=1+(Math.random()*Math.min(5,1+(S.rod>>1))|0);S.baits[i]+=5;t=`5 × <b>${BAIT[i].n}</b>, still dry.`}
+  else t=`A soggy note: “${esc(any(LINES.gossip))}”`;
+  save();hud();open('Message in a bottle',`<p>${t}</p><button class="wide" data-a="close">Lovely</button>`);
+}
+
+// ---------- travelling merchant ----------
+// Moors for 10 minutes every 2 hours, at the same time for everyone (from the clock, like the weather).
+const BOAT_EVERY=7200e3,BOAT_STAY=600e3,CRATE=1500;
+const boatSlot=()=>Math.floor(Date.now()/BOAT_EVERY),boatHere=()=>{const here=Date.now()%BOAT_EVERY<BOAT_STAY;if(!here){close();toast('The boat has sailed.')}return here};
+// about 60% of what 10 minutes of each boost earns with that rod (simulated with roll and fightStep)
+const BOOST_COST={rare:[10,50,180,200,350,550,1300,2100,4100],fast:[35,50,90,135,180,420,640,1000,1800]};
+const boostCost=k=>BOOST_COST[k][S.rod];
+const unowned=()=>Object.entries(LISTS).flatMap(([l,list])=>list.map((x,i)=>x.boat&&!x.bottle&&!S[l][i]?l+':'+i:null).filter(Boolean));
+function give(k){const [l,i]=k.split(':');S.boat.own[k]=1;S[l][i]=1}
+function visit(){ // this visit's stock and order, fixed once first looked at
+  const B=S.boat,slot=boatSlot();
+  if(B.slot!==slot){
+    const rnd=rng(slot*977+13),left=unowned(),pool=FISH.filter(f=>S.log[f.i]&&f.r!=='ultra'&&f.r!=='legendary').sort((a,b)=>b.p-a.p);
+    pool.length=Math.min(pool.length,Math.max(3,pool.length/3|0)); // only your dearer fish, so triple pay stays worth it
+    B.stock=[];while(B.stock.length<3&&left.length)B.stock.push(left.splice(rnd()*left.length|0,1)[0]);
+    B.order=pool.length?pool[slotRnd(slot)*pool.length|0].i:null;B.done=0;B.crate=0;B.found='';B.slot=slot;
+  }
+  return B;
+}
+const itemImg=(l,x,i)=>l==='bobs'?`<img class="sp ic" src="${bobImg(i)}" alt="">`:l==='hats'?`<img class="sp ic" style="object-fit:contain" src="${hatImg(x)}" alt="">`:'<div></div>';
+function hatImg(x){if(x.col)[PAL.c,PAL.C]=x.col;return art(x.r).toDataURL()}
+function boatShop(){
+  const B=visit(),mins=Math.ceil((BOAT_STAY-Date.now()%BOAT_EVERY)/6e4),btn=(a,v,cost,off,label)=>`<button data-a="${a}" data-v="${v}" ${off||S.coins<cost?'disabled':''}>${label||`<span class="coin"></span>${fmt(cost)}`}</button>`;
+  const F=B.order===null?null:FISH[B.order],have=F&&S.basket.some(x=>x.i===F.i),left=t=>t>Date.now()?` Active: ${Math.ceil((t-Date.now())/6e4)} min.`:'';
+  tab='boat';
+  open(`Traveller · <span class="coin"></span>${fmt(S.coins)}`,`<div class="say">I sail in ${mins} minute${mins===1?'':'s'}. ${B.found||'Look, don’t drip.'}</div>`
+   +'<h3>Wanted</h3>'+(F?`<div class="row"><img class="sp" src="${spr(F)}" alt=""><div><b>${F.n}</b><small>I’ll pay triple for one.</small></div><button data-a="boatOrder" ${B.done||!have?'disabled':''}>${B.done?'Done':have?'Sell':'None yet'}</button></div>`:'<small>Catch a few fish first.</small>')
+   +'<h3>For 10 minutes</h3>'+[['rare','Lucky lure','Rarer fish turn up.'],['fast','Strong coffee','Bites come faster.']].map(([k,n,d])=>`<div class="row"><div></div><div><b>${n}</b><small>${d}${left(B[k])}</small></div>${btn('boatBoost',k,price(boostCost(k)),B[k]>Date.now(),B[k]>Date.now()?'Active':'')}</div>`).join('')
+   +'<h3>Rare finds</h3>'+(B.stock.map(k=>{const [l,i]=k.split(':'),x=LISTS[l][i];return `<div class="row">${itemImg(l,x,+i)}<div><b>${x.n}</b><small>${{hats:'Hat · wear it in Style',bobs:'Bobber · use it in Bobbers',decor:'Dock decoration'}[l]}</small></div>${btn('boatBuy',k,price(x.p),S[l][i],S[l][i]?'Owned':'')}</div>`}).join('')||'<small>You’ve bought the lot!</small>')
+   +`<div class="row"><div></div><div><b>Mystery crate</b><small>A rare find, or some coins back.</small></div>${btn('boatCrate','',price(CRATE),B.crate,B.crate?'Opened':'')}</div>`);
+}
+let boatWas=0;
+function boatTick(){
+  const here=Date.now()%BOAT_EVERY<BOAT_STAY,e=$('boat');
+  e.classList.toggle('on',here);
+  if(here){e.firstChild.src=BOAT_URL;e.style.right='8px';e.style.top=Math.round((hz+3)*sc)+'px';if(!boatWas)setTimeout(()=>react('boat'),1500)}
+  boatWas=here;
+}
+const BOTTLE_URL=art(['..nn..','..nn..','.kkkk.','kuwuuk','kuwwuk','kuwwuk','kuuuuk','.kkkk.']).toDataURL();
+const BOAT_URL=art(['...........k............','...........kRRRR........','...........krrrrrr......','...........k............','..........kwwk..........','.........kwwwwk.........','........kwwwwwwk........','...........k............','kkkkkkkkkkkkkkkkkkkkkkkk','.knnnnnnnnnnnnnnnnnnnnk.','..knnyynnyynnyynnyynnk..','...knnnnnnnnnnnnnnnnk...','....kkkkkkkkkkkkkkkk....']).toDataURL();
+for(const [id,w] of [['boat',72],['bottle',24]])$(id).firstChild.style.width=w+'px';
+$('boat').addEventListener('click',()=>{audioInit();if(boatHere())boatShop()});
+$('bottle').addEventListener('click',()=>{audioInit();openBottle()});
+
 // ---------- updates ----------
 // On every release: bump VERSION, add a CHANGES entry (player-friendly, short), bump V in sw.js.
-const VERSION=18;
-const CHANGES=[{v:18,items:['New button: Merchant > Cloud save > Check for update.','Safer Cloud save: a broken save is no longer loaded or thrown away, and you are told when the cloud has a newer game.']},{v:17,items:['Three new ponds: Coral Cove, Starfall Deep (fishing in space) and Lava Caldera, with new fish including Darren and Ashley.','New rods, fancy baits, bobbers and a bigger keep-net.','Every pond now looks different.','New Style tab: change your look, buy hats and decorate your dock.','Prestige: start again for golden fish, a pet, special looks and a gold name. Fish sell for more, the shop costs double.','Using Cloud save on two phones? Update both before loading a save.']},{v:16,items:['The bobber now makes ripples, bobs on the water, splashes when a fish bites, glows at night, and Moonglow leaves sparkles.','Bobbers now have perks: faster bites, a bigger reel bar, or better odds of rare fish. Check the Bobbers tab.','Bait, bobbers and keep-nets now have little pictures in the Merchant shop.']},{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
+const VERSION=19;
+const CHANGES=[{v:19,items:['Speech bubbles: pond gossip from you and the merchant.','Watch for a message in a bottle floating by.','A travelling merchant moors for 10 minutes every 2 hours, with orders, boosts and rare finds.','Using Cloud save on two phones? Update both before loading a save.']},{v:18,items:['New button: Merchant > Cloud save > Check for update.','Safer Cloud save: a broken save is no longer loaded or thrown away, and you are told when the cloud has a newer game.']},{v:17,items:['Three new ponds: Coral Cove, Starfall Deep (fishing in space) and Lava Caldera, with new fish including Darren and Ashley.','New rods, fancy baits, bobbers and a bigger keep-net.','Every pond now looks different.','New Style tab: change your look, buy hats and decorate your dock.','Prestige: start again for golden fish, a pet, special looks and a gold name. Fish sell for more, the shop costs double.','Using Cloud save on two phones? Update both before loading a save.']},{v:16,items:['The bobber now makes ripples, bobs on the water, splashes when a fish bites, glows at night, and Moonglow leaves sparkles.','Bobbers now have perks: faster bites, a bigger reel bar, or better odds of rare fish. Check the Bobbers tab.','Bait, bobbers and keep-nets now have little pictures in the Merchant shop.']},{v:15,items:['Fixed "fi" looking like an A on buttons.','Catching a fish for the first time now gets a big "New fish!" banner, confetti and a little fanfare, with how many you have found so far.']},{v:14,items:['New leaderboard: Merchant > Leaders shows who has found the most fish. You need Cloud save set up to join.','Cloud auto-save is quicker (every 15 seconds) and also runs when you close or leave the app.']},{v:13,items:['Fixed the merchant and fisherman still being hidden on iPhone, and the dark bar under the dock.']},{v:12,items:['Fixed the merchant and fisherman being hidden behind the buttons on tall phones.']},{v:11,items:['New ultra rare fish: Chris, in Lily Marsh at any time of day. You need the Silverline rod to find him.']},{v:10,items:['Offline fishing is weaker: the keep-net is half as fast, holds fewer fish, and its fish sell for 60%.','Landing fish is about 20% harder: the meter fills slower and drains faster.']},{v:9,items:['New pond: Frostglass Cove, with 9 icy fish. Buy the new Aurora Rod (15,000) to unlock it, then buy the pond (9,000).','Weather: it rains for a while now and then. Fish bite sooner and rarer fish turn up more. It is the same weather for everyone.','December snow: it snows a little all through December.']},{v:8,items:['Fish of the day: one species each day sells for double. Check the top of the Fish log.','Daily quest: catch 5 fish in a day for 120 coins.','New bobber looks to buy at the Merchant (Bobbers tab).','Rodrigue now wears a straw hat and Elicia a crown.','Fixed the letters "fi" in "fish" looking like an A.']},{v:7,items:['12 new fish to find: 4 in each pond. Check the Fish log for hints.','The keep-net now only catches fish you have already caught yourself.']},{v:6,items:['Harder offline fishing: the keep-net is slower, holds fewer fish, and never catches legendary or ultra rare ones.','Two new ultra rare fish to find: Rodrigue (Willow Pond, daytime) and Elicia (Moonwell Lake, night).','Numbers are easier to read: the 5 no longer looks like an S.']},{v:5,items:['Fixed the app icon being cropped on Android. Remove and re-add the icon to see it.']},{v:4,items:['Cloud save is now invite-only and tidier: Merchant > Cloud save. Enter your name, secret code and the invite word.','Your secret code is stored scrambled, not as plain text.']},{v:3,items:['Reeling is back to hold-to-reel: hold anywhere to lift the bar, let go and it sinks. Keep the fish inside the bar to fill the meter.']},{v:2,items:['Cloud save: keep a copy of your game online and get it back on another phone. It then auto-saves.','New pond-at-dusk app icon.','This update pop-up and change list.']}];
 function whenIdle(fn){(function t(){if(st==='idle'&&!M.classList.contains('on'))fn();else setTimeout(t,4000)})()}
 function showUpdate(){whenIdle(()=>open('Update ready',`<p>A new version of Cosy Pond is ready. Your game is saved and will carry over.</p><button class="wide" data-a="upd">Update now</button><button class="wide" data-a="close">Later</button>`))}
 function showChanges(from){const list=CHANGES.filter(c=>c.v>from).flatMap(c=>c.items);if(list.length)whenIdle(()=>open('What’s new',`<ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="wide" data-a="close">Got it</button>`))}
@@ -869,9 +1007,16 @@ async function checkUpdate(){
 }
 const ACT={
   check:checkUpdate,
+  boatOrder:()=>{if(!boatHere())return;const B=visit();let k=-1;S.basket.forEach((x,i)=>{if(x.i===B.order&&(k<0||x.v>S.basket[k].v))k=i});
+    if(!B.done&&k>=0){S.coins+=S.basket[k].v*3;S.basket.splice(k,1);B.done=1;sfx(SFX.coin)}boatShop()},
+  boatBoost:v=>{if(!boatHere())return;const B=visit();if((v==='rare'||v==='fast')&&!(B[v]>Date.now())&&buy(price(boostCost(v))))B[v]=Date.now()+600e3;boatShop()},
+  boatBuy:v=>{if(!boatHere())return;const [l,i]=v.split(':'),x=visit().stock.includes(v)&&LISTS[l][i];if(x&&!S[l][i]&&buy(price(x.p)))give(v);boatShop()},
+  boatCrate:()=>{if(!boatHere())return;const B=visit();if(B.crate||!buy(price(CRATE)))return boatShop();B.crate=1;
+    const left=unowned(),k=left.length&&Math.random()<.5?left[Math.random()*left.length|0]:null;
+    if(k){give(k);const [l,i]=k.split(':');B.found=`The crate had: ${LISTS[l][i].n}!`}else{const c=200+(Math.random()*700|0);S.coins+=c;B.found=`The crate had ${fmt(c)} coins.`}boatShop()},
   upd:()=>{localStorage.cosyPondUpd=1;navigator.serviceWorker.getRegistration().then(r=>r&&r.waiting?r.waiting.postMessage('skip'):location.reload())},
   close,sure:()=>{sure=1;merchant()},
-  prestige:()=>{if(!sure||S.rod<PRESTIGE_ROD)return;sure=0;setSt('idle');S=Object.assign(DEF(),{log:S.log,music:S.music,day:S.day,pr:S.pr+1,gold:S.gold,look:S.look,hats:S.hats,decor:S.decor});build();close();toast(`Prestige ★${S.pr}. Fresh waters!`)},
+  prestige:()=>{if(!sure||S.rod<PRESTIGE_ROD)return;sure=0;setSt('idle');S=Object.assign(DEF(),{log:S.log,music:S.music,day:S.day,pr:S.pr+1,gold:S.gold,look:S.look,hats:S.hats,decor:S.decor,boat:S.boat});keepBoat();build();close();toast(`Prestige ★${S.pr}. Fresh waters!`)},
   tab:v=>{sure=0;tab=v;if(v==='board')board=null;merchant()},board:()=>{board=null;merchant()},
   sell:v=>{sellWhere(b=>(b.g?'g'+b.i:b.i)===v);merchant()},
   sellAll:()=>{sellWhere(()=>true);merchant()},
@@ -930,6 +1075,7 @@ window.selfTest=()=>{
 };
 
 dress();fit();hud();away();requestAnimationFrame(frame);
+boatTick();setInterval(boatTick,5000);setTimeout(chatter,6000);later(chatter,20e3,40e3);later(spawnBottle,180e3,420e3);
 }
 </script>
 </body>
