@@ -13,6 +13,10 @@ function oldHash(code) { return sha(SALT + code); }                    // first 
 function hash(name, code) { return sha(SALT + ':' + name + ':' + code); } // now also tied to the player's name
 function folder() { return DriveApp.getFolderById(FOLDER_ID); }
 
+// Total fish ever caught: it and the prestige level only go up, so a save where either drops is an older game.
+function caught(save) { const log = (save && save.log) || {}; return Object.keys(log).reduce((a, i) => a + (Number(log[i] && log[i].n) || 0), 0); }
+function older(a, b) { return caught(a) < caught(b) || (Number(a.pr) || 0) < (Number(b && b.pr) || 0); }
+
 // Leaderboard: needs only the invite word. Ranked by fish found, then fish caught. Cached for a minute.
 function board() {
   const cache = CacheService.getScriptCache(), hit = cache.get('board');
@@ -24,7 +28,7 @@ function board() {
     try {
       const rec = JSON.parse(f.getBlob().getDataAsString()), log = (rec.save && rec.save.log) || {};
       const ids = Object.keys(log);
-      rows.push({ k: nm.replace(/\.json$/, ''), n: rec.disp || nm.replace(/\.json$/, ''), f: ids.length, c: ids.reduce((a, i) => a + (Number(log[i].n) || 0), 0) });
+      rows.push({ k: nm.replace(/\.json$/, ''), n: rec.disp || nm.replace(/\.json$/, ''), f: ids.length, c: caught(rec.save) });
     } catch (err) { /* skip a broken file */ }
   }
   rows.sort((a, b) => b.f - a.f || b.c - a.c);
@@ -53,6 +57,8 @@ function doPost(e) {
       if (rec && rec.h !== hash(name, code) && rec.h !== oldHash(code)) return out({ ok: false, error: 'Wrong code for that name' });
       if (r.action === 'get') return rec ? out({ ok: true, updated: rec.updated, save: rec.save }) : out({ ok: false, error: 'No save found for that name' });
       if (r.action === 'put') {
+        if (!r.save || typeof r.save.log !== 'object' || !r.save.log) return out({ ok: false, error: 'That save looks broken, so it was not stored' });
+        if (rec && rec.save && older(r.save, rec.save)) return out({ ok: false, stale: true, error: 'The cloud has a newer game. Tap Load from cloud.' });
         if (!rec) { // a new player: check today's limit
           const day = new Date().toISOString().slice(0, 10);
           const n = props.getProperty('NEW_DAY') === day ? Number(props.getProperty('NEW_COUNT')) : 0;
