@@ -6,6 +6,13 @@ Saves are kept by a small Google Apps Script (`Code.gs`) in a Drive folder (ID a
 2. Project Settings (cog) > Script Properties > Add script property: name `INVITE`, value = your invite word (a word only your friends know). Do not put it in GitHub.
 3. Deploy > Manage deployments > pencil (Edit) > Version: New version > Deploy. The web address stays the same, so the game needs no change.
 
+## Getting a save back
+The folder also holds `<name>.day0.bak` to `day6.bak` (0 = Sunday, UTC): the save as it was before that day's first change.
+1. Ask the player to close the game on every phone they use.
+2. Rename `<name>.json` to `<name>.old` (don't delete it; a name ending `.json` would show on the leaderboard). Make a copy of the backup you want and name the copy `<name>.json`.
+3. They open one phone only and tap Load from cloud straight away, before auto-save runs (about 15 seconds).
+4. Check in Drive that `<name>.json` is still the restored copy. A phone that has caught more fish will overwrite it.
+
 ## Day to day
 - Give friends the game link, the invite word, and tell them to pick their own name and secret code in Merchant > Cloud save.
 - To change the invite word, edit `INVITE` in Script Properties (no redeploy needed). Players enter the new word next time.

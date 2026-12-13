@@ -17,6 +17,14 @@ function folder() { return DriveApp.getFolderById(FOLDER_ID); }
 function caught(save) { const log = (save && save.log) || {}; return Object.keys(log).reduce((a, i) => a + (Number(log[i] && log[i].n) || 0), 0); }
 function older(a, b) { return caught(a) < caught(b) || (Number(a.pr) || 0) < (Number(b && b.pr) || 0); }
 
+// Before the first write of a day, keep the save as it was in <name>.day<0-6>.bak (one per weekday, reused after a week).
+function backup(dir, name, file, rec) {
+  const now = new Date();
+  if (rec.updated && new Date(rec.updated).toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return;
+  const bak = name + '.day' + now.getUTCDay() + '.bak', old = dir.getFilesByName(bak), body = file.getBlob().getDataAsString();
+  if (old.hasNext()) old.next().setContent(body); else dir.createFile(bak, body, 'application/json');
+}
+
 // Leaderboard: needs only the invite word. Ranked by fish found, then fish caught. Cached for a minute.
 function board() {
   const cache = CacheService.getScriptCache(), hit = cache.get('board');
@@ -66,6 +74,7 @@ function doPost(e) {
           props.setProperties({ NEW_DAY: day, NEW_COUNT: String(n + 1) });
         }
         const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), disp: String(r.disp || name).replace(/[<>&"]/g, '').slice(0, 20), save: r.save }); // also upgrades old-style hashes
+        if (rec) try { backup(dir, name, file, rec); } catch (e) {} // a missing backup must never block the save
         if (file) file.setContent(body); else dir.createFile(name + '.json', body, 'application/json');
         return out({ ok: true });
       }
