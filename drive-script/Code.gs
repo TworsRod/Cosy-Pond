@@ -3,7 +3,7 @@
 //   INVITE = the invite word you give your friends (keep it out of GitHub)
 // Saves go in the Drive folder with the ID below, one file per player.
 const FOLDER_ID = '18hqMsu_7fegxGyUCbu-ipKJ-9QdnVKNk';
-const MAX_BYTES = 100000;   // biggest save accepted
+const MAX_BYTES = 400000;   // biggest save accepted (a full 3000-fish basket is about 110 KB)
 const MAX_NEW_PER_DAY = 10; // new players allowed per day, so nobody can flood the folder
 const SALT = 'cosy-pond-v1';
 
@@ -45,6 +45,13 @@ function board() {
   return top;
 }
 
+// The ★ prestige mark comes from the save, never from the typed name, so nobody can fake a gold name.
+function dispName(r, name) {
+  const pr = Math.min(99, Math.max(0, Number(r.save && r.save.pr) | 0));
+  const clean = String(r.disp || name).replace(/\s*★.*$/, '').replace(/[<>&"★]/g, '').trim().slice(0, 16) || name;
+  return clean + (pr ? ' ★' + pr : '');
+}
+
 function doPost(e) {
   try {
     if (e.postData.contents.length > MAX_BYTES) return out({ ok: false, error: 'Save too big' });
@@ -73,7 +80,7 @@ function doPost(e) {
           if (n >= MAX_NEW_PER_DAY) return out({ ok: false, error: 'Too many new players today, try tomorrow' });
           props.setProperties({ NEW_DAY: day, NEW_COUNT: String(n + 1) });
         }
-        const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), disp: String(r.disp || name).replace(/[<>&"]/g, '').slice(0, 20), save: r.save }); // also upgrades old-style hashes
+        const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), disp: dispName(r, name), save: r.save }); // also upgrades old-style hashes
         if (rec) try { backup(dir, name, file, rec); } catch (e) {} // a missing backup must never block the save
         if (file) file.setContent(body); else dir.createFile(name + '.json', body, 'application/json');
         return out({ ok: true });
