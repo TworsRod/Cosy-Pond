@@ -18,3 +18,8 @@ The folder also holds `<name>.day0.bak` to `day6.bak` (0 = Sunday, UTC): the sav
 - To change the invite word, edit `INVITE` in Script Properties (no redeploy needed). Players enter the new word next time.
 - Limits: 10 new players per day, saves up to 100 KB. Change `MAX_NEW_PER_DAY` in `Code.gs` if needed.
 - Codes are stored scrambled (hashed) in the save files, never as plain text.
+
+## Safety limits (v30 script)
+- 8 wrong codes for one name pauses that name for 15 minutes (the counter clears itself).
+- Saves are checked before they are stored: only real fish numbers, sensible counts, and no fish total that jumps faster than anyone could play. A normal save is never affected.
+- After updating `Code.gs` you must redeploy it (Deploy > Manage deployments > Edit > New version) for these to take effect.

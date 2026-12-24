@@ -6,6 +6,11 @@ const FOLDER_ID = '18hqMsu_7fegxGyUCbu-ipKJ-9QdnVKNk';
 const MAX_BYTES = 400000;   // biggest save accepted (a full 3000-fish basket is about 110 KB)
 const MAX_NEW_PER_DAY = 10; // new players allowed per day, so nobody can flood the folder
 const SALT = 'cosy-pond-v1';
+const MAX_BAD_CODES = 8;    // wrong codes for one player before that player is paused...
+const PAUSE_SECS = 900;     // ...for this long (15 minutes), so nobody can guess a code by trying them all
+const MAX_FISH_ID = 199;    // the game has 80 fish; raise this if it ever gets more than 200
+const MAX_PER_FISH = 100000;
+const JUMP_SLACK = 2000;    // fish a save may add beyond what the time since the last save allows (about 1 per second)
 
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function sha(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s)); }
@@ -14,8 +19,36 @@ function hash(name, code) { return sha(SALT + ':' + name + ':' + code); } // now
 function folder() { return DriveApp.getFolderById(FOLDER_ID); }
 
 // Total fish ever caught: it and the prestige level only go up, so a save where either drops is an older game.
+// (The game says how many fish it tidied away with 'drop', so that tidy-up isn't mistaken for an older game.)
 function caught(save) { const log = (save && save.log) || {}; return Object.keys(log).reduce((a, i) => a + (Number(log[i] && log[i].n) || 0), 0); }
-function older(a, b) { return caught(a) < caught(b) || (Number(a.pr) || 0) < (Number(b && b.pr) || 0); }
+function older(a, b, drop) { return caught(a) + Math.max(0, Math.min(Number(drop) || 0, MAX_PER_FISH)) < caught(b) || (Number(a.pr) || 0) < (Number(b && b.pr) || 0); }
+
+// Wrong-code counter per player, kept in the script cache (it clears itself after PAUSE_SECS).
+function badKey(name) { return 'bad:' + name; }
+function paused(name) { return Number(CacheService.getScriptCache().get(badKey(name)) || 0) >= MAX_BAD_CODES; }
+function noteBad(name) { const c = CacheService.getScriptCache(); c.put(badKey(name), String(Number(c.get(badKey(name)) || 0) + 1), PAUSE_SECS); }
+
+// Is this a believable save? Blocks forged or broken ones (and fish counts that jump faster than anyone could play).
+function sane(save, prev) {
+  if (!save || typeof save !== 'object' || Array.isArray(save)) return false;
+  const log = save.log;
+  if (!log || typeof log !== 'object' || Array.isArray(log)) return false;
+  const ids = Object.keys(log);
+  if (ids.length > MAX_FISH_ID + 1) return false;
+  let total = 0;
+  for (const id of ids) {
+    const e = log[id], n = e && Number(e.n);
+    if (!/^\d{1,3}$/.test(id) || Number(id) > MAX_FISH_ID || !(n >= 0 && n <= MAX_PER_FISH)) return false;
+    total += n;
+  }
+  const pr = Number(save.pr) || 0;
+  if (pr < 0 || pr > 99) return false;
+  if (prev && prev.save && prev.updated) {
+    const secs = Math.max(0, (Date.now() - Number(prev.updated)) / 1000);
+    if (total - caught(prev.save) > JUMP_SLACK + secs) return false;
+  }
+  return true;
+}
 
 // Before the first write of a day, keep the save as it was in <name>.day<0-6>.bak (one per weekday, reused after a week).
 function backup(dir, name, file, rec) {
@@ -35,7 +68,7 @@ function board() {
     if (!/\.json$/.test(nm)) continue;
     try {
       const rec = JSON.parse(f.getBlob().getDataAsString()), log = (rec.save && rec.save.log) || {};
-      const ids = Object.keys(log);
+      const ids = Object.keys(log).filter(i => /^\d{1,3}$/.test(i) && Number(i) <= MAX_FISH_ID);
       rows.push({ k: nm.replace(/\.json$/, ''), n: rec.disp || nm.replace(/\.json$/, ''), f: ids.length, c: caught(rec.save) });
     } catch (err) { /* skip a broken file */ }
   }
@@ -69,11 +102,13 @@ function doPost(e) {
       const dir = folder(), files = dir.getFilesByName(name + '.json');
       const file = files.hasNext() ? files.next() : null;
       const rec = file ? JSON.parse(file.getBlob().getDataAsString()) : null;
-      if (rec && rec.h !== hash(name, code) && rec.h !== oldHash(code)) return out({ ok: false, error: 'Wrong code for that name' });
+      if (rec && paused(name)) return out({ ok: false, error: 'Too many wrong codes. Try again in 15 minutes.' });
+      if (rec && rec.h !== hash(name, code) && rec.h !== oldHash(code)) { noteBad(name); return out({ ok: false, error: 'Wrong code for that name' }); }
+      if (rec) CacheService.getScriptCache().remove(badKey(name));
       if (r.action === 'get') return rec ? out({ ok: true, updated: rec.updated, save: rec.save }) : out({ ok: false, error: 'No save found for that name' });
       if (r.action === 'put') {
-        if (!r.save || typeof r.save.log !== 'object' || !r.save.log) return out({ ok: false, error: 'That save looks broken, so it was not stored' });
-        if (rec && rec.save && older(r.save, rec.save)) return out({ ok: false, stale: true, error: 'The cloud has a newer game. Tap Load from cloud.' });
+        if (!sane(r.save, rec)) return out({ ok: false, error: 'That save looks broken, so it was not stored' });
+        if (rec && rec.save && older(r.save, rec.save, r.drop)) return out({ ok: false, stale: true, error: 'The cloud has a newer game. Tap Load from cloud.' });
         if (!rec) { // a new player: check today's limit
           const day = new Date().toISOString().slice(0, 10);
           const n = props.getProperty('NEW_DAY') === day ? Number(props.getProperty('NEW_COUNT')) : 0;
