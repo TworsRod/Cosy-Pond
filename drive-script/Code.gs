@@ -105,6 +105,8 @@ function doPost(e) {
       if (rec && paused(name)) return out({ ok: false, error: 'Too many wrong codes. Try again in 15 minutes.' });
       if (rec && rec.h !== hash(name, code) && rec.h !== oldHash(code)) { noteBad(name); return out({ ok: false, error: 'Wrong code for that name' }); }
       if (rec) CacheService.getScriptCache().remove(badKey(name));
+      // One-off tidy: Chris (fish 29) weighs 3-9 kg, so a lighter best weight is a stray count from another fish (game v29 drops it too).
+      if (rec && rec.save && rec.save.log && rec.save.log[29] && Number(rec.save.log[29].best) < 3 - 0.011) { delete rec.save.log[29]; file.setContent(JSON.stringify(rec)); }
       if (r.action === 'get') return rec ? out({ ok: true, updated: rec.updated, save: rec.save }) : out({ ok: false, error: 'No save found for that name' });
       if (r.action === 'put') {
         if (!sane(r.save, rec)) return out({ ok: false, error: 'That save looks broken, so it was not stored' });
