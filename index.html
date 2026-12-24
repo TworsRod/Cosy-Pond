@@ -292,7 +292,7 @@ for(const k of Object.keys(S.log)){const f=/^\d+$/.test(k)&&FISH[k],L=S.log[k];
   if(!f){dropped+=Number(L&&L.n)||0;delete S.log[k];continue} // not a real fish (a key like "length" would crash the game)
   if(!L||typeof L!=='object'){delete S.log[k];continue} // an entry that isn't a record counts as nothing
   const n=Math.floor(Number(L.n)),b=Number(L.best);L.n=n>=1?n:1;L.best=L.best!=null&&Number.isFinite(b)?b:f.kg[0]; // missing numbers become sane ones
-  if(L.best<f.kg[0]-.011&&f.n!=='Chris'){dropped+=L.n;delete S.log[k]}} // Chris is kept as saved on purpose
+  if(L.best<f.kg[0]-.011){dropped+=L.n;delete S.log[k]}}
 try{if(dropped)localStorage.cosyPondDrop=dropped}catch(e){} // tells the cloud why the fish count went down // a best weight under the species' minimum can't be a real catch (a stray count once landed on Chris), so drop it
 if(!S.gold||typeof S.gold!=='object'||Array.isArray(S.gold))S.gold={};
 for(const k of Object.keys(S.gold))if(!(S.gold[k]>=1))delete S.gold[k];
