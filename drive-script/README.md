@@ -4,12 +4,13 @@ Saves are kept by a small Google Apps Script (`Code.gs`) in a Drive folder (ID a
 ## Updating the script (after a new Code.gs)
 1. script.google.com > open the Cosy Pond project > replace everything with the new `Code.gs` > Save.
 2. Project Settings (cog) > Script Properties > Add script property: name `INVITE`, value = your invite word (a word only your friends know). Do not put it in GitHub.
-3. Deploy > Manage deployments > pencil (Edit) > Version: New version > Deploy. The web address stays the same, so the game needs no change.
+3. First time only after this version: in the editor pick `tidyBackups` in the function dropdown > Run (allow access if asked). It moves the old `.bak` files into `backups`. Your `.json` saves are not touched.
+4. Deploy > Manage deployments > pencil (Edit) > Version: New version > Deploy. The web address stays the same, so the game needs no change.
 
 ## Getting a save back
-The folder also holds `<name>.day0.bak` to `day6.bak` (0 = Sunday, UTC): the save as it was before that day's first change.
+The `backups` subfolder holds `<name>.day0.bak` to `day6.bak` (0 = Sunday, UTC): the save as it was before that day's first change.
 1. Ask the player to close the game on every phone they use.
-2. Rename `<name>.json` to `<name>.old` (don't delete it; a name ending `.json` would show on the leaderboard). Make a copy of the backup you want and name the copy `<name>.json`.
+2. Rename `<name>.json` to `<name>.old` (don't delete it; a name ending `.json` would show on the leaderboard). Make a copy of the backup you want (from `backups`) and name the copy `<name>.json`.
 3. They open one phone only and tap Load from cloud straight away, before auto-save runs (about 15 seconds).
 4. Check in Drive that `<name>.json` is still the restored copy. A phone that has caught more fish will overwrite it.
 

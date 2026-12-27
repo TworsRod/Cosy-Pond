@@ -50,12 +50,27 @@ function sane(save, prev) {
   return true;
 }
 
-// Before the first write of a day, keep the save as it was in <name>.day<0-6>.bak (one per weekday, reused after a week).
+// Backups live in a "backups" subfolder so the main folder only holds the live <name>.json saves.
+function backupDir(dir) { const it = dir.getFoldersByName('backups'); return it.hasNext() ? it.next() : dir.createFolder('backups'); }
+
+// Before the first write of a day, keep the save as it was in backups/<name>.day<0-6>.bak (one per weekday, reused after a week).
 function backup(dir, name, file, rec) {
   const now = new Date();
   if (rec.updated && new Date(rec.updated).toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return;
-  const bak = name + '.day' + now.getUTCDay() + '.bak', old = dir.getFilesByName(bak), body = file.getBlob().getDataAsString();
-  if (old.hasNext()) old.next().setContent(body); else dir.createFile(bak, body, 'application/json');
+  const bd = backupDir(dir), bak = name + '.day' + now.getUTCDay() + '.bak', old = bd.getFilesByName(bak), body = file.getBlob().getDataAsString();
+  if (old.hasNext()) old.next().setContent(body); else bd.createFile(bak, body, 'application/json');
+}
+
+// One-off: run this once from the Apps Script editor (pick tidyBackups > Run) to move the existing .bak files into backups.
+// Safe to run again. It never touches the .json saves.
+function tidyBackups() {
+  const dir = folder(), bd = backupDir(dir), it = dir.getFiles();
+  while (it.hasNext()) {
+    const f = it.next(), nm = f.getName();
+    if (!/\.bak$/.test(nm)) continue;
+    const dup = bd.getFilesByName(nm);
+    if (dup.hasNext()) { dup.next().setContent(f.getBlob().getDataAsString()); f.setTrashed(true); } else f.moveTo(bd);
+  }
 }
 
 // Leaderboard: needs only the invite word. Ranked by fish found, then fish caught. Cached for a minute.
