@@ -50,32 +50,62 @@ function sane(save, prev) {
   return true;
 }
 
-// Before the first write of a day, keep the save as it was in <name>.day<0-6>.bak (one per weekday, reused after a week).
+// Backups live in a "backups" subfolder so the main folder only holds the live <name>.json saves.
+function backupDir(dir) { const it = dir.getFoldersByName('backups'); return it.hasNext() ? it.next() : dir.createFolder('backups'); }
+
+// Before the first write of a day, keep the save as it was in backups/<name>.day<0-6>.bak (one per weekday, reused after a week).
 function backup(dir, name, file, rec) {
   const now = new Date();
   if (rec.updated && new Date(rec.updated).toISOString().slice(0, 10) === now.toISOString().slice(0, 10)) return;
-  const bak = name + '.day' + now.getUTCDay() + '.bak', old = dir.getFilesByName(bak), body = file.getBlob().getDataAsString();
-  if (old.hasNext()) old.next().setContent(body); else dir.createFile(bak, body, 'application/json');
+  const bd = backupDir(dir), bak = name + '.day' + now.getUTCDay() + '.bak', old = bd.getFilesByName(bak), body = file.getBlob().getDataAsString();
+  if (old.hasNext()) old.next().setContent(body); else bd.createFile(bak, body, 'application/json');
 }
 
-// Leaderboard: needs only the invite word. Ranked by fish found, then fish caught. Cached for a minute.
+// One-off: run this once from the Apps Script editor (pick tidyBackups > Run) to move the existing .bak files into backups.
+// Safe to run again. It never touches the .json saves.
+function tidyBackups() {
+  const dir = folder(), bd = backupDir(dir), it = dir.getFiles();
+  while (it.hasNext()) {
+    const f = it.next(), nm = f.getName();
+    if (!/\.bak$/.test(nm)) continue;
+    const dup = bd.getFilesByName(nm);
+    if (dup.hasNext()) { dup.next().setContent(f.getBlob().getDataAsString()); f.setTrashed(true); } else f.moveTo(bd);
+  }
+}
+
+// Leaderboard: needs only the invite word. Ranked by fish found, then fish caught.
+// The full list is cached for 6 hours and each save updates its own row (see boardNote), so opening it is normally instant.
+// Only after the cache empties does it read every player's file again.
+function sortRows(rows) { return rows.sort((a, b) => b.f - a.f || b.c - a.c); }
+function rowFor(key, disp, save) {
+  const log = (save && save.log) || {};
+  return { k: key, n: disp || key, f: Object.keys(log).filter(i => /^\d{1,3}$/.test(i) && Number(i) <= MAX_FISH_ID).length, c: caught(save) };
+}
 function board() {
-  const cache = CacheService.getScriptCache(), hit = cache.get('board');
-  if (hit) return JSON.parse(hit);
-  const rows = [], it = folder().getFiles();
+  const cache = CacheService.getScriptCache(), hit = cache.get('boardall');
+  if (hit) return JSON.parse(hit).slice(0, 20);
+  const rows = [], it = folder().searchFiles('title contains ".json"');
   while (it.hasNext()) {
     const f = it.next(), nm = f.getName();
     if (!/\.json$/.test(nm)) continue;
     try {
-      const rec = JSON.parse(f.getBlob().getDataAsString()), log = (rec.save && rec.save.log) || {};
-      const ids = Object.keys(log).filter(i => /^\d{1,3}$/.test(i) && Number(i) <= MAX_FISH_ID);
-      rows.push({ k: nm.replace(/\.json$/, ''), n: rec.disp || nm.replace(/\.json$/, ''), f: ids.length, c: caught(rec.save) });
+      const rec = JSON.parse(f.getBlob().getDataAsString());
+      rows.push(rowFor(nm.replace(/\.json$/, ''), rec.disp, rec.save));
     } catch (err) { /* skip a broken file */ }
   }
-  rows.sort((a, b) => b.f - a.f || b.c - a.c);
-  const top = rows.slice(0, 20);
-  cache.put('board', JSON.stringify(top), 60);
-  return top;
+  sortRows(rows);
+  try { cache.put('boardall', JSON.stringify(rows), 21600); } catch (err) { /* too big to cache: just slower next time */ }
+  return rows.slice(0, 20);
+}
+// After a save, update that player's row in the cached list (if there is one) so the board stays fresh without a rebuild.
+function boardNote(name, disp, save) {
+  try {
+    const cache = CacheService.getScriptCache(), hit = cache.get('boardall');
+    if (!hit) return;
+    const rows = JSON.parse(hit).filter(r => r.k !== name);
+    rows.push(rowFor(name, disp, save));
+    cache.put('boardall', JSON.stringify(sortRows(rows)), 21600);
+  } catch (err) { CacheService.getScriptCache().remove('boardall'); }
 }
 
 // The ★ prestige mark comes from the save, never from the typed name, so nobody can fake a gold name.
@@ -120,6 +150,7 @@ function doPost(e) {
         const body = JSON.stringify({ h: hash(name, code), updated: Date.now(), disp: dispName(r, name), save: r.save }); // also upgrades old-style hashes
         if (rec) try { backup(dir, name, file, rec); } catch (e) {} // a missing backup must never block the save
         if (file) file.setContent(body); else dir.createFile(name + '.json', body, 'application/json');
+        boardNote(name, dispName(r, name), r.save);
         return out({ ok: true });
       }
       return out({ ok: false, error: 'Unknown action' });
