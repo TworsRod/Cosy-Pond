@@ -841,7 +841,7 @@ function frame(ms){
     if(st==='reel'&&pend){ // the fish swings out of the water on the line
       const u=spr(pend.c.f),im=FI[u]||(FI[u]=Object.assign(new Image(),{src:u})),k=Math.min(1,el/600),air=Math.sin(Math.min(1,k*1.5)*Math.PI)*9;
       if(!fight.sp){fight.sp=1;ripple(ox,oy+2,true)}
-      if(im.complete){ctx.save();ctx.translate(ox,Math.round(oy+5-air));ctx.rotate(Math.sin(el/55)*.6*(1-k)+.5*k);ctx.drawImage(im,-8,-6);ctx.restore()}
+      if(im.complete){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(im,Math.round(ox-8),Math.round(oy+1-air));ctx.restore()} // no rotation: turning pixel art blurs it
       if(el<350){ctx.fillStyle='rgba(235,248,255,.9)';for(let i=0;i<8;i++){const q=el/350,a=i/8*3.14+3.14;ctx.fillRect(Math.round(ox+Math.cos(a)*q*10),Math.round(oy+2-Math.sin(q*3.14)*(5+i%3*3)),1,1)}}
     }
     if(st==='reel'&&el<300){ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<6;i++)ctx.fillRect(tgx-4+i*2,tgy-2-Math.round(Math.abs(Math.sin(i+el/60))*4),1,1)}
